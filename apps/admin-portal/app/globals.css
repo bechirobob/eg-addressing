@@ -260,6 +260,18 @@ textarea {
   color: var(--paper);
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -871,8 +883,6 @@ button.inline-link-button {
 .button-row,
 .button-stack,
 .calm-action-row,
-.citizen-primary-actions,
-.compact-form-actions,
 .human-review-actions,
 .issuance-actions,
 .map-link-row,
@@ -894,8 +904,7 @@ button.inline-link-button {
 
 /* Status tags: small corners, never pills. Green is done, blue is waiting, red is a problem. */
 .status-chip,
-.status-pill,
-.form-focus-badge {
+.status-pill {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1033,7 +1042,6 @@ form > :is(button, .button),
 
 form,
 .territory-form,
-.citizen-form,
 .tracking-form,
 .compact-field-form,
 .human-field-form,
@@ -1051,10 +1059,7 @@ label {
 }
 
 .territory-field,
-.important-field,
-.locked-location-field,
 .staff-admin-inline-field,
-.routing-area-field,
 .nested-field {
   display: grid;
   gap: 6px;
@@ -1141,8 +1146,7 @@ textarea:focus {
 input[readonly],
 input:disabled,
 select:disabled,
-textarea:disabled,
-.locked-location-field input {
+textarea:disabled {
   border-color: var(--line);
   background: var(--sheet);
   color: var(--ink-2);
@@ -1266,10 +1270,8 @@ details > :not(summary) {
 .quiet-disclosure,
 .inline-disclosure,
 .compact-review-disclosure,
-.compact-secondary-disclosure,
 .controlled-sample-disclosure,
 .live-intake-disclosure,
-.map-fallback-disclosure,
 .public-code-details-disclosure,
 .issuance-summary-disclosure,
 .publication-release-disclosure,
@@ -1380,7 +1382,6 @@ caption {
 .public-code-facts-grid,
 .public-proof-facts,
 .registry-fact-list,
-.routing-confirmation-grid,
 .request-detail-grid,
 .reports-detail-grid {
   display: grid;
@@ -1445,7 +1446,6 @@ dl dd {
 
 .panel-head,
 .compact-panel-head,
-.compact-form-head,
 .quiet-head,
 .review-desk-header,
 .staff-admin-list-head,
@@ -1464,12 +1464,12 @@ dl dd {
 }
 
 /* Title column on the left; a tag or action sits top right. */
-:is(.panel-head, .compact-panel-head, .compact-form-head, .quiet-head, .review-desk-header, .staff-admin-list-head, .registry-hold-head, .request-detail-head, .publication-release-head, .review-glance-head, .case-timeline-head, .compact-case-head, .human-capture-head, .public-proof-header) > * {
+:is(.panel-head, .compact-panel-head, .quiet-head, .review-desk-header, .staff-admin-list-head, .registry-hold-head, .request-detail-head, .publication-release-head, .review-glance-head, .case-timeline-head, .compact-case-head, .human-capture-head, .public-proof-header) > * {
   grid-column: 1;
   min-width: 0;
 }
 
-:is(.panel-head, .compact-panel-head, .compact-form-head, .quiet-head, .review-desk-header, .staff-admin-list-head, .registry-hold-head, .request-detail-head, .publication-release-head, .review-glance-head, .case-timeline-head, .compact-case-head, .human-capture-head, .public-proof-header) > :is(.status-chip, .status-pill, .form-focus-badge, button, .button, a, .mini-action-button, .table-action) {
+:is(.panel-head, .compact-panel-head, .quiet-head, .review-desk-header, .staff-admin-list-head, .registry-hold-head, .request-detail-head, .publication-release-head, .review-glance-head, .case-timeline-head, .compact-case-head, .human-capture-head, .public-proof-header) > :is(.status-chip, .status-pill, button, .button, a, .mini-action-button, .table-action) {
   grid-column: 2;
   grid-row: 1 / span 2;
   justify-self: end;
@@ -1495,7 +1495,6 @@ dl dd {
 .promotion-card,
 .review-history-card,
 .road-suggestion-card,
-.routing-status-card,
 .submission-receipt-card,
 .registry-selected-card,
 .native-map-coordinate-card {
@@ -1576,7 +1575,6 @@ dl dd {
 .section-grid,
 .summary-grid,
 .compact-review-grid,
-.citizen-form-grid,
 .human-form-grid,
 .filter-grid,
 .territory-filter-grid,
@@ -1589,7 +1587,6 @@ dl dd {
 .territory-admin-grid,
 .territory-hierarchy-grid,
 .routing-evidence-grid,
-.location-status-grid,
 .desktop-workbench-grid,
 .publication-operations-grid {
   display: grid;
@@ -1602,7 +1599,6 @@ dl dd {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.citizen-form-grid,
 .human-form-grid,
 .filter-grid,
 .territory-filter-grid,
@@ -1614,7 +1610,6 @@ dl dd {
 }
 
 /* Leaflet map frames. */
-.geotag-map,
 .review-map-panel .leaflet-container,
 .leaflet-container {
   min-height: 320px;
@@ -1624,101 +1619,7 @@ dl dd {
   font: inherit;
 }
 
-.geotag-map {
-  height: 360px;
-}
-
 /* Homepage -------------------------------------------------------------- */
-/* Below 1280px the street scene is a band under the code check; from 1280px it fills the hero
-   behind the title, where the text column ends before the first gate. */
-.home-hero {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--green-ink);
-  color: var(--paper);
-}
-
-/* --mark-width is in photo pixels (the scene scales its strokes with the photo), chosen per
-   layout so the drawn line stays near 4px on screen. */
-.home-hero-scene {
-  display: none;
-  --mark-width: 5px;
-}
-
-/* On a phone the band frames all three gates edge to edge, so its slow zoom stays small enough to
-   keep the outer code plates inside the frame. */
-.home-hero-band {
-  display: block;
-  width: 100%;
-  height: min(60vw, 420px);
-  --mark-width: 8.5px;
-  --drift-scale: 1.02;
-}
-
-@media (min-width: 560px) {
-  .home-hero-band {
-    --mark-width: 6px;
-  }
-}
-
-@media (min-width: 1800px) {
-  .home-hero-scene {
-    --mark-width: 4px;
-  }
-}
-
-@media (min-width: 1280px) {
-  .home-hero {
-    flex-direction: row;
-    align-items: flex-end;
-    min-height: clamp(460px, 74svh, max(720px, 31vw));
-  }
-
-  .home-hero-scene {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: -2;
-    width: 100%;
-    height: 100%;
-  }
-
-  .home-hero-band {
-    display: none;
-  }
-
-  /* The text column is centred with the page, so on wide screens it moves into the photo. The
-     scrim follows the column's right edge instead of a fixed share of the width, and the column
-     is capped so it ends before the first gate. */
-  .home-hero {
-    --hero-text-end: calc(max(var(--gutter), (100% - var(--content-width)) / 2) + 480px);
-  }
-
-  .home-hero .hero-check,
-  .home-hero .home-hero-lead {
-    max-width: 480px;
-  }
-
-  .home-hero::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      linear-gradient(
-        to right,
-        rgb(7 41 20 / 0.66) 0,
-        rgb(7 41 20 / 0.56) calc(var(--hero-text-end) - 60px),
-        rgb(7 41 20 / 0.22) calc(var(--hero-text-end) + 30px),
-        rgb(7 41 20 / 0) calc(var(--hero-text-end) + 110px)
-      ),
-      linear-gradient(to top, rgb(7 41 20 / 0.42) 0%, rgb(7 41 20 / 0) 34%);
-  }
-}
-
 /* Street scene: the photo assembles from square tiles, then each gate gets a rectangle in the
    spot colour and its code. The resting state is the finished frame, so with reduced motion
    (animations off globally) the tiles are gone and the codes show. */
@@ -1846,151 +1747,6 @@ dl dd {
   }
 }
 
-.home-hero-inner {
-  display: grid;
-  gap: 16px;
-  width: 100%;
-  max-width: calc(var(--content-width) + 2 * var(--gutter));
-  margin: 0 auto;
-  padding: 48px var(--gutter) 40px;
-}
-
-.home-hero h1 {
-  max-width: 14ch;
-  color: var(--paper);
-  font-size: 38px;
-  line-height: 42px;
-  letter-spacing: -0.025em;
-}
-
-.home-hero-lead {
-  max-width: 54ch;
-  color: rgb(255 255 255 / 0.9);
-  font-size: var(--text-body-lg);
-  line-height: 24px;
-}
-
-/* The code check sits directly under the title: the fastest thing a visitor can do. */
-.hero-check {
-  display: grid;
-  gap: 6px;
-  width: 100%;
-  max-width: 560px;
-  margin-top: 4px;
-}
-
-.hero-check-label {
-  color: rgb(255 255 255 / 0.9);
-  font-size: var(--text-body);
-  font-weight: 500;
-}
-
-.hero-check-row {
-  display: grid;
-  gap: 8px;
-}
-
-.hero-check-row input {
-  min-height: 52px;
-  border-color: var(--paper);
-  font-size: var(--text-heading-sm);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
-.hero-check-row input:focus {
-  border-color: var(--paper);
-  outline: 2px solid var(--green-light);
-  outline-offset: 2px;
-}
-
-.home-hero .hero-check-button {
-  min-height: 52px;
-  padding: 0 20px;
-  border-color: var(--paper);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: var(--text-body-lg);
-}
-
-.home-hero .hero-check-button:hover {
-  border-color: rgb(255 255 255 / 0.85);
-  background: rgb(255 255 255 / 0.85);
-  color: var(--ink);
-}
-
-@media (min-width: 560px) {
-  .hero-check-row {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0;
-  }
-
-  .hero-check-row input {
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
-  }
-
-  .home-hero .hero-check-button {
-    border-left: 1px solid var(--line-2);
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
-  }
-}
-
-@media (min-width: 760px) {
-  .home-hero h1 {
-    font-size: var(--text-display);
-    line-height: 56px;
-  }
-
-  .home-hero-lead {
-    font-size: var(--text-heading-sm);
-    line-height: 28px;
-  }
-
-  .home-hero-inner {
-    padding-bottom: 56px;
-  }
-}
-
-/* How to read an address code: the parts keep the census colours (region green, area slate,
-   spot water blue), and each part's rule carries that colour. */
-/* A pale green panel: the palest tint on which all three part colours still reach 4.5:1. */
-.home-read {
-  display: grid;
-  gap: 12px;
-  margin-top: 40px;
-  padding: 28px clamp(20px, 4vw, 40px) 32px;
-  border: 1px solid var(--field-2);
-  border-radius: var(--radius-md);
-  background: var(--field-soft);
-  container-type: inline-size;
-}
-
-.home-read h2 {
-  font-size: var(--text-heading-lg);
-  line-height: 28px;
-}
-
-.home-read-intro {
-  max-width: 60ch;
-  color: var(--ink-3);
-  font-size: var(--text-body-lg);
-  line-height: 24px;
-}
-
-/* Sized by the panel, not the window: the code never wraps, and at 14cqi its twelve characters
-   fill just under the panel's width. */
-.home-read-code {
-  margin: 12px 0 0 -0.04em;
-  font-size: clamp(28px, 14cqi, 104px);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
 .code-part-region {
   color: var(--green);
 }
@@ -2005,53 +1761,6 @@ dl dd {
 
 .code-part-dash {
   color: var(--line-2);
-}
-
-.home-read-parts {
-  display: grid;
-  gap: 20px;
-  margin-top: 16px;
-}
-
-.home-read-parts > div {
-  padding-top: 12px;
-  border-top: 2px solid var(--green);
-}
-
-.home-read-parts > div:nth-child(2) {
-  border-top-color: var(--slate);
-}
-
-.home-read-parts > div:nth-child(3) {
-  border-top-color: var(--water);
-}
-
-.home-read-parts dt {
-  color: var(--green);
-  font-size: var(--text-heading-md);
-  font-weight: 600;
-  line-height: 26px;
-}
-
-.home-read-parts > div:nth-child(2) dt {
-  color: var(--slate);
-}
-
-.home-read-parts > div:nth-child(3) dt {
-  color: var(--water);
-}
-
-.home-read-parts dd {
-  margin-top: 4px;
-  color: var(--ink);
-  font-weight: 400;
-}
-
-@media (min-width: 640px) {
-  .home-read-parts {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 32px;
-  }
 }
 
 .home-services {
@@ -2119,13 +1828,6 @@ dl dd {
     padding-left: 24px;
     border-left: 1px solid var(--line);
   }
-}
-
-.home-workflow {
-  display: grid;
-  gap: 24px;
-  align-items: center;
-  padding-top: 24px;
 }
 
 /* The gate photo eases in on its blank plate and the plate's code appears. --plate-zoom is set
@@ -2201,44 +1903,6 @@ dl dd {
   }
 }
 
-.home-workflow-copy {
-  display: grid;
-  gap: 12px;
-  align-content: start;
-}
-
-.home-workflow-copy h2 {
-  font-size: var(--text-heading-lg);
-  line-height: 28px;
-}
-
-.home-workflow-copy > p {
-  max-width: 60ch;
-  color: var(--ink-3);
-  font-size: var(--text-body-lg);
-  line-height: 24px;
-}
-
-.home-steps {
-  display: grid;
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-steps li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line-soft);
-  font-weight: 500;
-}
-
-.home-steps li:last-child {
-  border-bottom: 0;
-}
-
 .home-step-number {
   display: inline-grid;
   place-items: center;
@@ -2253,18 +1917,1319 @@ dl dd {
   font-variant-numeric: tabular-nums;
 }
 
-@media (min-width: 900px) {
-  .home-workflow {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    gap: 48px;
-    padding-top: 40px;
+/* Live map hero: the check form and the readout on a deep green panel, with the map beside them
+   on wide screens and between them on phones. Code parts take light tints of the code colours,
+   which hold above 5:1 on the panel. */
+.live-hero {
+  display: grid;
+  grid-template-areas: "intro" "map" "readout";
+  grid-template-columns: minmax(0, 1fr);
+  background: var(--green-ink);
+  color: var(--paper);
+}
+
+.live-hero :focus-visible {
+  outline-color: var(--green-light);
+}
+
+.live-hero-intro {
+  grid-area: intro;
+  display: grid;
+  gap: 16px;
+  align-content: start;
+  padding: 32px var(--gutter) 24px;
+}
+
+.live-hero h1 {
+  max-width: 15ch;
+  color: var(--paper);
+  font-size: clamp(30px, 1.6vw + 22px, 46px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+.live-hero-lead {
+  max-width: 44ch;
+  color: rgb(255 255 255 / 0.86);
+  font-size: var(--text-body-lg);
+  line-height: 24px;
+}
+
+.live-check {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.live-check label {
+  color: rgb(255 255 255 / 0.86);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.live-check-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.live-check input {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--paper);
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-check input[aria-invalid='true'] {
+  border-color: var(--route);
+}
+
+.live-check-row button {
+  min-height: 48px;
+  padding: 0 20px;
+  border-color: var(--paper);
+  background: var(--paper);
+  color: var(--green-ink);
+  font-size: var(--text-body-lg);
+}
+
+.live-check-row button:hover,
+.live-check-row button.is-pressed {
+  border-color: var(--field-2);
+  background: var(--field-2);
+  color: var(--green-ink);
+}
+
+.live-check-error {
+  color: #ffc9c5;
+  font-size: var(--text-body-sm);
+  line-height: 18px;
+}
+
+.live-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+
+.live-actions .live-locate {
+  border-color: rgb(255 255 255 / 0.56);
+  background: transparent;
+  color: var(--paper);
+}
+
+.live-actions .live-locate:hover {
+  border-color: var(--paper);
+  color: var(--paper);
+}
+
+.live-actions .live-locate[aria-pressed='true'] {
+  border-color: var(--green-light);
+  background: var(--green-light);
+  color: var(--green-ink);
+}
+
+.live-how {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--paper);
+  font-size: var(--text-body);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.live-how:hover {
+  color: var(--green-light);
+}
+
+.live-gps-note {
+  max-width: 48ch;
+  color: rgb(255 255 255 / 0.86);
+  font-size: var(--text-body-sm);
+  line-height: 18px;
+}
+
+/* Leaflet panes carry z-indexes in the hundreds; isolating each map keeps them under the
+   sticky site bar. The street map is muted so the code's own colours lead. */
+.live-map,
+.code-story-map {
+  isolation: isolate;
+}
+
+.live-map .leaflet-tile-pane,
+.code-story-map .leaflet-tile-pane {
+  filter: saturate(0.45);
+}
+
+.code-nowrap {
+  white-space: nowrap;
+}
+
+.live-map {
+  grid-area: map;
+  height: clamp(320px, 56svh, 520px);
+}
+
+.live-map.leaflet-container,
+.code-story-map.leaflet-container {
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: #e4ece6;
+}
+
+.live-readout {
+  grid-area: readout;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 20px var(--gutter) 32px;
+}
+
+.live-readout-code {
+  font-size: clamp(30px, 1.2vw + 24px, 44px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.live-hero .code-part-region {
+  color: #62d26f;
+}
+
+.live-hero .code-part-area {
+  color: #a9c0d6;
+}
+
+.live-hero .code-part-spot {
+  color: #7cc0ff;
+}
+
+.live-hero .code-part-dash {
+  color: rgb(255 255 255 / 0.5);
+}
+
+.live-readout-source {
+  color: rgb(255 255 255 / 0.8);
+  font-size: var(--text-body-sm);
+  line-height: 18px;
+}
+
+.live-notes {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+  padding: 14px 0 0;
+  border-top: 1px solid rgb(255 255 255 / 0.18);
+  list-style: none;
+}
+
+.live-notes li {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr);
+  gap: 12px;
+  color: rgb(255 255 255 / 0.9);
+  font-size: var(--text-body-sm);
+  line-height: 19px;
+}
+
+.live-note-key {
+  font-size: var(--text-body);
+  font-weight: 700;
+  line-height: 19px;
+  letter-spacing: 0.02em;
+}
+
+.live-notes a {
+  color: var(--green-light);
+  font-weight: 600;
+}
+
+.live-notes a:hover {
+  color: var(--paper);
+}
+
+.live-notes .is-waiting {
+  opacity: 0.4;
+}
+
+.live-notes .is-current {
+  animation: live-note-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes live-note-in {
+  from {
+    opacity: 0.4;
+  }
+}
+
+@media (min-width: 1024px) {
+  .live-hero {
+    grid-template-areas: "intro map" "readout map";
+    grid-template-columns: minmax(340px, 400px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 48px;
+    min-height: min(860px, calc(100svh - var(--bar-height) - 40px));
+    padding-left: max(var(--gutter), calc((100% - var(--content-width)) / 2));
   }
 
+  .live-hero-intro {
+    padding: 48px 0 24px;
+  }
+
+  .live-readout {
+    padding: 0 0 40px;
+  }
+
+  .live-map {
+    height: auto;
+    min-height: 560px;
+  }
+}
+
+/* Notes drawn on the maps: Leaflet tooltips restyled as small labels in the code colours. */
+.leaflet-tooltip.map-note {
+  padding: 3px 7px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-xs);
+  background: var(--paper);
+  box-shadow: none;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  line-height: 16px;
+}
+
+.leaflet-tooltip.map-note::before {
+  display: none;
+}
+
+/* A note with no clear place on a small map; the code beside the map still names that part. */
+.leaflet-tooltip.map-note.is-crowded {
+  visibility: hidden;
+}
+
+.map-note b {
+  font-weight: 700;
+}
+
+.leaflet-tooltip.map-note-region {
+  border-color: var(--green);
+}
+
+.map-note-region b {
+  color: var(--green);
+}
+
+.leaflet-tooltip.map-note-area {
+  border-color: var(--slate);
+}
+
+.map-note-area b {
+  color: var(--slate-dark);
+}
+
+.leaflet-tooltip.map-note-spot,
+.leaflet-tooltip.map-note-band {
+  border-color: var(--water);
+}
+
+.map-note-spot b,
+.map-note-band b {
+  color: var(--water-ink);
+}
+
+/* Section heads shared by the homepage story sections. */
+.code-story-head h2,
+.home-problem h2,
+.home-neighbours h2,
+.home-journey-head h2 {
+  font-size: clamp(26px, 0.9vw + 21px, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+}
+
+.code-story-head p,
+.home-problem-copy > p,
+.home-neighbours-copy > p,
+.home-journey-head p {
+  max-width: 60ch;
+  color: var(--ink-2);
+  font-size: var(--text-body-lg);
+  line-height: 26px;
+}
+
+/* How a code is read: the map stays pinned while the steps scroll past it. On phones the map
+   is short enough that the middle of the window, where a step becomes active, is below it. */
+.code-story {
+  display: grid;
+  gap: 24px;
+  padding-top: 64px;
+}
+
+.code-story-head {
+  display: grid;
+  gap: 8px;
+}
+
+.code-story-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.code-story-map-frame {
+  position: sticky;
+  top: var(--bar-height);
+  z-index: 2;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: clamp(250px, 38svh, 380px);
+  margin: 0 calc(var(--gutter) * -1);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+}
+
+.code-story-map {
+  min-height: 0;
+}
+
+.code-story-code {
+  display: flex;
+  align-items: baseline;
+  padding: 8px var(--gutter);
+  font-size: clamp(22px, 0.9vw + 18px, 32px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-story-code .code-part-region:not(.is-lit),
+.code-story-code .code-part-area:not(.is-lit),
+.code-story-code .code-part-spot > span:not(.is-lit) {
+  opacity: 0.28;
+}
+
+.code-story-code .is-lit {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
+  animation: story-lit 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes story-lit {
+  from {
+    opacity: 0.28;
+  }
+}
+
+.code-story-steps {
+  display: grid;
+  padding: 0;
+  list-style: none;
+}
+
+.code-story-steps li {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 24px 0 40px;
+  color: var(--ink-3);
+}
+
+.code-story-steps h3 {
+  color: inherit;
+  font-size: var(--text-heading-md);
+  line-height: 26px;
+}
+
+.code-story-steps p {
+  max-width: 46ch;
+  font-size: var(--text-body-lg);
+  line-height: 26px;
+}
+
+.code-story-steps .is-active {
+  color: var(--ink);
+  animation: story-step-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.code-story-steps .is-active h3 {
+  color: var(--green-ink);
+}
+
+@keyframes story-step-in {
+  from {
+    opacity: 0.5;
+  }
+}
+
+@media (min-width: 1024px) {
+  .code-story-body {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: 56px;
+    align-items: start;
+  }
+
+  .code-story-map-frame {
+    top: calc(var(--bar-height) + 24px);
+    height: min(720px, calc(100svh - var(--bar-height) - 48px));
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+  }
+
+  .code-story-code {
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  /* The last step must reach the middle of the window while the map is still pinned. */
+  .code-story-steps {
+    padding-bottom: 14svh;
+  }
+
+  .code-story-steps li {
+    align-content: center;
+    min-height: 72svh;
+    padding: 32px 0;
+  }
+}
+
+/* The street figures, the neighbours and the journey. */
+.home-problem,
+.home-neighbours {
+  display: grid;
+  gap: 24px;
+  align-items: center;
+  padding-top: 64px;
+}
+
+.home-problem-copy,
+.home-neighbours-copy {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.street-bar {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.street-bar-track {
+  height: 14px;
+  overflow: hidden;
+  border-radius: var(--radius-xs);
+  background: rgb(227 33 24 / 0.26);
+}
+
+.street-bar-named {
+  display: block;
+  min-width: 4px;
+  height: 100%;
+  background: var(--green);
+}
+
+.street-bar figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  color: var(--ink-2);
+  font-size: var(--text-body-sm);
+  line-height: 18px;
+}
+
+.street-bar figcaption b {
+  color: var(--route-ink);
+  font-weight: 700;
+}
+
+.street-bar figcaption .street-bar-key-named {
+  color: var(--green);
+}
+
+.street-bar-source {
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  line-height: 16px;
+}
+
+/* A photo with numbered notes. Each note is a zero-size anchor on the point it names; the pin
+   centres on it and the label sits to one side. */
+.annotated-photo {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--sheet);
+}
+
+.annotated-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-note {
+  position: absolute;
+  z-index: 1;
+  width: 0;
+  height: 0;
+}
+
+.photo-note-pin {
+  position: absolute;
+  top: -11px;
+  left: -11px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-xs);
+  outline: 2px solid var(--paper);
+  background: var(--water);
+  color: var(--paper);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* A label may take up to 46% of the photo and wraps past that; every pin sits far enough from
+   the edge on its label's side for the label to fit. */
+.photo-note-text {
+  position: absolute;
+  top: -11px;
+  width: max-content;
+  max-width: 46cqi;
+  min-height: 22px;
+  padding: 3px 7px;
+  border-radius: var(--radius-xs);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  line-height: 16px;
+}
+
+.photo-note-right .photo-note-text {
+  left: 16px;
+}
+
+.photo-note-left .photo-note-text {
+  right: 16px;
+}
+
+.home-neighbours-frame {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--sheet);
+}
+
+/* --mark-width is in photo pixels; the scene shows 1060 of them, so these give a gate outline
+   of about 2 to 3 screen pixels at every width. */
+.home-neighbours-scene {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1060 / 560;
+  --mark-width: 6px;
+}
+
+@media (min-width: 1024px) {
+  .home-neighbours-scene {
+    --mark-width: 4.5px;
+  }
+}
+
+.home-neighbours-frame:not(.is-seen) .home-neighbours-scene * {
+  animation-play-state: paused;
+}
+
+@media (min-width: 1024px) {
+  .home-problem {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    column-gap: 56px;
+  }
+
+  .home-neighbours {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: 56px;
+  }
+
+  .home-neighbours-frame {
+    order: -1;
+  }
+}
+
+.home-journey {
+  display: grid;
+  gap: 24px;
+  padding-top: 64px;
+}
+
+.home-journey-head {
+  display: grid;
+  gap: 8px;
+}
+
+.home-journey-steps {
+  display: grid;
+  gap: 40px;
+  padding: 0;
+  list-style: none;
+}
+
+.home-journey-steps > li {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+.home-journey-copy {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: start;
+}
+
+.home-journey-copy h3 {
+  grid-column: 2;
+  font-size: var(--text-heading-sm);
+  line-height: 24px;
+}
+
+.home-journey-copy .home-step-number {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.home-journey-copy p {
+  grid-column: 2;
+  color: var(--ink-2);
+  font-size: var(--text-body);
+  line-height: 22px;
+}
+
+@media (min-width: 1024px) {
+  .home-journey-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+}
+
+/* Homepage footer: the skyline of squares rises into the footer, then the coat of arms and
+   motto, the services, the sources, the signature, and the service's name set large. */
+.home-footer {
+  container-type: inline-size;
+  margin-top: auto;
+  overflow: hidden;
+  background: var(--paper);
+  color: var(--ink-2);
+}
+
+.skyline {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 280px;
+  margin-top: 72px;
+  border-bottom: 4px solid var(--green-ink);
+  fill: var(--green);
+}
+
+.skyline .skyline-spot {
+  fill: var(--water);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skyline-column {
+    transform: scaleY(0);
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  .skyline.is-risen .skyline-column {
+    animation: skyline-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) var(--rise) both;
+  }
+
+  .skyline-spot {
+    opacity: 0;
+  }
+
+  .skyline.is-risen .skyline-spot {
+    animation: skyline-spot 600ms ease-out 1700ms both;
+  }
+}
+
+@keyframes skyline-rise {
+  from {
+    transform: scaleY(0);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes skyline-spot {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+.home-footer-inner {
+  max-width: calc(var(--content-width) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: 48px var(--gutter) 0;
+}
+
+.home-footer-grid {
+  display: grid;
+  gap: 40px;
+}
+
+.home-footer-brand {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+  align-content: start;
+}
+
+.home-footer h2 {
+  font-size: var(--text-body);
+  line-height: 20px;
+  letter-spacing: 0;
+}
+
+.home-footer-grid ul {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.home-footer-grid ul a {
+  color: var(--ink);
+  font-size: var(--text-body);
+  line-height: 20px;
+  text-decoration: none;
+}
+
+.home-footer-grid ul a:hover {
+  color: var(--green);
+  text-decoration: underline;
+}
+
+.home-footer-sources p {
+  max-width: 42ch;
+  margin-top: 16px;
+  color: var(--ink-2);
+  font-size: var(--text-body);
+  line-height: 22px;
+}
+
+@media (min-width: 900px) {
+  .home-footer-grid {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 3fr) minmax(0, 4fr);
+    gap: 56px;
+  }
+}
+
+.flag-motto {
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 34px;
+  letter-spacing: -0.02em;
+}
+
+.flag-motto-word {
+  position: relative;
+  display: inline-block;
+}
+
+.flag-motto-comma {
+  color: var(--ink);
+}
+
+.flag-motto-bar {
+  position: absolute;
+  inset: 0.1em -0.06em;
+}
+
+.home-footer-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 48px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: var(--text-body-sm);
+  line-height: 18px;
+}
+
+/* The service's name across the full content width: from the content edge it reaches 5.95em,
+   so the size is the content width divided by that. Letters gather from the right as the page reaches its end
+   and lean away from a mouse pointer. */
+.giant-name {
+  max-width: calc(var(--content-width) + 2 * var(--gutter));
+  margin: 16px auto 0;
+  padding: 0 var(--gutter) 0.22em;
+  color: var(--green-ink);
+  font-size: calc((min(100cqi, var(--content-width) + 2 * var(--gutter)) - 2 * var(--gutter)) / 5.95);
+  font-weight: 650;
+  line-height: 0.82;
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.giant-name-letters {
+  display: inline-block;
+  margin-left: -0.06em;
+}
+
+.giant-name-letter,
+.giant-name-letter-inner {
+  display: inline-block;
+  white-space: pre;
+}
+
+/* BeCoreOps signature: the lead words and the wordmark, with a flag that sweeps across both. */
+.becoreops {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  vertical-align: top;
+}
+
+.becoreops-lead {
+  display: grid;
+  flex: none;
+  overflow: hidden;
+  font-size: var(--text-caption);
+  line-height: 16px;
+}
+
+.becoreops-lead > span {
+  grid-area: 1 / 1;
+  justify-self: start;
+  white-space: nowrap;
+}
+
+.becoreops-ink .becoreops-lead {
+  color: var(--ink-2);
+}
+
+.becoreops-paper .becoreops-lead {
+  color: rgb(255 255 255 / 0.85);
+}
+
+.becoreops-box {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+}
+
+.becoreops-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  max-width: none;
+}
+
+.becoreops-flag {
+  position: absolute;
+  right: 0;
+  left: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.becoreops-band {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 34%;
+}
+
+.becoreops-band-green {
+  top: 0;
+}
+
+.becoreops-band-white {
+  top: 33.333%;
+}
+
+.becoreops-band-red {
+  bottom: 0;
+}
+
+.becoreops-hoist {
+  position: absolute;
+  inset: 0;
+}
+
+.becoreops-hoist > span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+}
+
+.caret-blink {
+  animation: caret-blink 1.1s steps(1, end) infinite;
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
 }
 
 /* Public service pages -------------------------------------------------- */
+/* Locator pages (register a location, check a code): the map beside the page's sections on wide
+   screens and above them on phones, so the square on the map is always next to the controls. On
+   wide screens the map stays in view while the sections scroll. Sections are split by one hairline
+   each; disclosures inside them carry no rules. */
+.locator-flow {
+  display: grid;
+  grid-template-areas: "map" "main";
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.locator-map-column {
+  grid-area: map;
+  min-width: 0;
+}
+
+.locator-map-frame {
+  container-type: inline-size;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.locator-map {
+  isolation: isolate;
+  height: clamp(300px, 50svh, 460px);
+}
+
+.locator-map.leaflet-container {
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: #e4ece6;
+}
+
+.locator-map .leaflet-tile-pane {
+  filter: saturate(0.45);
+}
+
+.leaflet-marker-icon.locator-pin {
+  border: 0;
+  background: transparent;
+  cursor: grab;
+}
+
+.locator-pin span {
+  display: block;
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  outline: 1px solid rgb(13 13 13 / 0.3);
+  background: var(--green-ink);
+}
+
+.locator-readout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 16px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--line);
+}
+
+.locator-readout div,
+.locator-facts div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.locator-readout dt,
+.locator-facts dt {
+  color: var(--ink-3);
+  font-size: var(--text-caption);
+  line-height: 16px;
+}
+
+.locator-readout dd {
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+
+.locator-readout-code {
+  grid-column: 1 / -1;
+}
+
+.locator-readout .locator-readout-code dd {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 30px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.locator-main {
+  grid-area: main;
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.locator-form {
+  display: grid;
+}
+
+.locator-section {
+  display: grid;
+  gap: 14px;
+  padding: 24px 0;
+}
+
+.locator-section:first-child {
+  padding-top: 0;
+}
+
+.locator-section + .locator-section {
+  border-top: 1px solid var(--line);
+}
+
+.locator-section h2 {
+  font-size: var(--text-heading-sm);
+  line-height: 24px;
+}
+
+.locator-section-copy {
+  max-width: 62ch;
+  color: var(--ink-2);
+  font-size: var(--text-body);
+  line-height: 21px;
+}
+
+.locator-locate,
+.locator-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.locator-locate-hint {
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  line-height: 18px;
+}
+
+.locator-pair {
+  display: grid;
+  gap: 14px 16px;
+}
+
+@container (min-width: 520px) {
+  .locator-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.locator-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  color: var(--ink-2);
+  font-size: var(--text-body-sm);
+  line-height: 18px;
+}
+
+.locator-section .quiet-disclosure {
+  border-top: 0;
+  border-bottom: 0;
+}
+
+.locator-section .quiet-disclosure > summary {
+  justify-content: flex-start;
+  min-height: 32px;
+  margin-top: 0;
+  padding: 4px 0;
+  color: var(--green-ink);
+  font-size: var(--text-body-sm);
+  cursor: pointer;
+}
+
+.locator-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  padding: 4px 0;
+}
+
+.locator-facts dd {
+  color: var(--ink);
+  font-size: var(--text-body-sm);
+  line-height: 18px;
+}
+
+.locator-privacy .privacy-consent-check {
+  color: var(--ink-2);
+  font-size: var(--text-body-sm);
+  line-height: 19px;
+  cursor: pointer;
+}
+
+.locator-privacy .privacy-consent-check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--green);
+}
+
+/* The code shares the row with the coordinates only when the map is wide enough to hold it. */
+@container (min-width: 640px) {
+  .locator-readout {
+    grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+    align-items: end;
+  }
+
+  .locator-readout-code {
+    grid-column: auto;
+  }
+}
+
+.locator-readout .locator-status-published {
+  color: var(--green-ink);
+}
+
+/* A map control, like the zoom buttons: the map's own isolation keeps Leaflet's panes under it. */
+.locator-map-stage {
+  position: relative;
+}
+
+.locator-map-toggle {
+  position: absolute;
+  z-index: 1;
+  bottom: 30px;
+  left: 12px;
+}
+
+/* Check a code: the search field and its button share a row once the column is wide enough. */
+.locator-search {
+  display: grid;
+  gap: 12px;
+  align-items: end;
+}
+
+@container (min-width: 520px) {
+  .locator-search {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+
+.locator-code-input {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.locator-result h2 {
+  font-size: var(--text-heading-md);
+  line-height: 28px;
+}
+
+.locator-facts-full {
+  grid-column: 1 / -1;
+}
+
+.locator-correction {
+  gap: 14px;
+  padding-top: 8px;
+}
+
+.locator-correction .locator-privacy {
+  display: grid;
+  gap: 10px;
+}
+
+.locator-guide {
+  display: grid;
+  gap: 8px;
+  max-width: 62ch;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--ink-2);
+  font-size: var(--text-body);
+  line-height: 21px;
+}
+
+@media (min-width: 1024px) {
+  .locator-flow {
+    grid-template-areas: "main map";
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 40px;
+  }
+
+  .locator-map-column {
+    position: sticky;
+    top: calc(var(--bar-height) + 24px);
+  }
+
+  .locator-map {
+    /* Leaves room for the readout strip under the map on first view. */
+    height: clamp(360px, calc(100svh - var(--bar-height) - 330px), 560px);
+  }
+}
+
 .service-start-page,
-.citizen-register-flow,
 .tracking-lookup-flow,
 .public-proof-flow {
   display: grid;
@@ -2333,90 +3298,6 @@ dl dd {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 6px;
-}
-
-/* Location registration. The CSS radar was decoration; the coordinates carry the meaning. */
-.location-radar,
-.civic-hero-illustration {
-  display: none;
-}
-
-.location-hero-panel {
-  gap: 16px;
-}
-
-.location-hero-content {
-  display: grid;
-  gap: 12px;
-}
-
-.location-metric {
-  display: grid;
-  gap: 2px;
-  font-family: var(--font-mono);
-  font-size: var(--text-body);
-  font-variant-numeric: tabular-nums;
-}
-
-.location-metric strong {
-  font-family: var(--font-sans);
-  color: var(--ink-3);
-  font-size: var(--text-caption);
-  font-weight: 500;
-  line-height: 18px;
-}
-
-.location-hero-panel:has(.location-metric) .location-metric {
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-}
-
-.location-suggestion-strip,
-.citizen-flow-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--ink-2);
-}
-
-.citizen-flow-steps li {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.citizen-flow-steps strong {
-  display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-xs);
-  background: var(--field);
-  color: var(--green-ink);
-  font-size: var(--text-caption);
-  font-weight: 600;
-}
-
-.location-suggestion-strip > span {
-  display: grid;
-  gap: 2px;
-}
-
-.location-suggestion-strip strong {
-  color: var(--ink-3);
-  font-size: var(--text-caption);
-  font-weight: 500;
-  line-height: 18px;
-}
-
-.essential-form-block,
-.routing-first-block {
-  display: grid;
-  gap: 16px;
 }
 
 .issuance-summary-title {
@@ -3256,9 +4137,12 @@ html body main.page-shell .publication-operations-grid.publication-operations-gr
   .site-footer,
   .no-print,
   .page-shell::before,
-  .hero-check,
-  .home-hero-scene,
-  .home-hero-band {
+  .live-map,
+  .live-actions,
+  .live-check,
+  .code-story-map-frame,
+  .skyline,
+  .giant-name {
     display: none !important;
   }
 

@@ -56,10 +56,12 @@ type SiteChromeProps = {
   skipSessionLookup?: boolean;
   /** Replaces the standard page head, for pages that open with their own hero. */
   hero?: ReactNode;
+  /** Replaces the standard footer bar, for the homepage's full footer. */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
-export function SiteChrome({ title, subtitle, titleKey, subtitleKey, apiBaseUrl, skipSessionLookup = false, hero, children }: SiteChromeProps) {
+export function SiteChrome({ title, subtitle, titleKey, subtitleKey, apiBaseUrl, skipSessionLookup = false, hero, footer, children }: SiteChromeProps) {
   const serviceMeta = serviceMetaForTitle(title);
   const deploymentLabel = process.env.NEXT_PUBLIC_DEPLOYMENT_LABEL || 'Controlled staging';
   const showStagingNotice = process.env.NEXT_PUBLIC_APP_ENV !== 'production';
@@ -85,14 +87,16 @@ export function SiteChrome({ title, subtitle, titleKey, subtitleKey, apiBaseUrl,
           {children}
         </div>
       </RoleAwareChrome>
-      <footer className="site-footer">
-        <div className="site-footer-inner">
-          <span>
-            EG Addressing · <LocalizedText k="republic" />
-          </span>
-          <span>Developed by BeCoreOps</span>
-        </div>
-      </footer>
+      {footer ?? (
+        <footer className="site-footer">
+          <div className="site-footer-inner">
+            <span>
+              EG Addressing · <LocalizedText k="republic" />
+            </span>
+            <span>Developed by BeCoreOps</span>
+          </div>
+        </footer>
+      )}
     </main>
   );
 }

@@ -1,8 +1,10 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
-import type { Map as LeafletMap, LeafletMouseEvent, CircleMarker, Circle } from 'leaflet';
+import type { Map as LeafletMap, LeafletMouseEvent, Marker, Circle } from 'leaflet';
 
+import { decodeLocationCode, encodeLocationCode } from '../lib/location-code';
+import { CodeDrawing, MAP_COLOURS, createBaseMap } from './map-kit';
 import { resolveBrowserApiBaseUrl } from './sessionClient';
 
 import { type Locale, useTranslation } from './i18n';
@@ -221,8 +223,13 @@ export function CitizenGeotagPanel({ apiBaseUrl, provinces, territories }: Citiz
   const browserApiBaseUrl = resolveBrowserApiBaseUrl(apiBaseUrl);
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
-  const markerRef = useRef<CircleMarker | null>(null);
+  const markerRef = useRef<Marker | null>(null);
   const accuracyCircleRef = useRef<Circle | null>(null);
+  const drawingRef = useRef<CodeDrawing | null>(null);
+  const watchRef = useRef<number | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+  const [following, setFollowing] = useState(false);
+  const [locationMessage, setLocationMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const receiptRef = useRef<HTMLDivElement | null>(null);
   const [latitude, setLatitude] = useState(DEFAULT_POINT.latitude);
   const [longitude, setLongitude] = useState(DEFAULT_POINT.longitude);
@@ -259,8 +266,6 @@ export function CitizenGeotagPanel({ apiBaseUrl, provinces, territories }: Citiz
   );
   const selectedTerritory = useMemo(() => territories.find((territory) => territory.id === territoryId), [territories, territoryId]);
   const selectedProvince = useMemo(() => provinces.find((province) => province.code === provinceCode), [provinceCode, provinces]);
-  const mapSuggestedLocalArea = roadSuggestion?.suggested_local_area || roadSuggestion?.suggested_place_name || null;
-  const displayedLocalArea = mapSuggestedLocalArea ?? selectedTerritory?.name ?? 'Area pending';
   const receiptTrackingCode = result?.automation?.citizen_tracking?.tracking_code ?? result?.id ?? null;
 
   useEffect(() => {
@@ -270,114 +275,153 @@ export function CitizenGeotagPanel({ apiBaseUrl, provinces, territories }: Citiz
     }
   }, [provinceCode, territories, territoryId]);
 
+  // The map sits beside the form: tap it or drag the pin to place the point, or follow the phone's
+  // GPS. Around the pin it draws the 5 m square the point falls in and that square's 500 m area.
   useEffect(() => {
     let cancelled = false;
     async function setupMap() {
       if (!mapContainerRef.current || mapRef.current) return;
       const L = await import('leaflet');
       if (cancelled || !mapContainerRef.current) return;
-      const map = L.map(mapContainerRef.current, { zoomControl: true, attributionControl: true }).setView([latitude, longitude], 15);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; OpenStreetMap contributors',
-      }).addTo(map);
-      const marker = L.circleMarker([latitude, longitude], {
-        radius: 8,
-        color: '#123a5a',
-        fillColor: '#f4b300',
-        fillOpacity: 0.95,
-        weight: 3,
-      }).addTo(map);
+      const map = createBaseMap(L, mapContainerRef.current, { interactive: true });
+      map.setView([latitude, longitude], 17);
       const accuracyCircle = L.circle([latitude, longitude], {
         radius: 1,
-        color: '#123a5a',
-        fillColor: '#2f80ed',
+        color: MAP_COLOURS.spot,
+        fillColor: MAP_COLOURS.spot,
         fillOpacity: 0,
         opacity: 0,
         weight: 1,
         interactive: false,
       }).addTo(map);
+      drawingRef.current = new CodeDrawing(L, map);
+      const marker = L.marker([latitude, longitude], {
+        draggable: true,
+        autoPan: true,
+        title: 'Entrance pin. Drag it onto the entrance.',
+        alt: 'Entrance pin',
+        icon: L.divIcon({ className: 'locator-pin', html: '<span></span>', iconSize: [22, 22], iconAnchor: [11, 11] }),
+      }).addTo(map);
+      marker.on('dragend', () => {
+        const at = marker.getLatLng();
+        placePin(at.lat, at.lng);
+      });
+      map.on('click', (event: LeafletMouseEvent) => placePin(event.latlng.lat, event.latlng.lng));
       accuracyCircleRef.current = accuracyCircle;
       markerRef.current = marker;
-      map.on('click', (event: LeafletMouseEvent) => {
-        setLatitude(Number(event.latlng.lat.toFixed(7)));
-        setLongitude(Number(event.latlng.lng.toFixed(7)));
-        setAccuracyMeters('');
-        setCaptureMethod('manual-map-pin');
-        setRoadSuggestion(null);
-        setPreview(null);
-      });
       mapRef.current = map;
-      setTimeout(() => map.invalidateSize(), 150);
+      setMapReady(true);
     }
     void setupMap();
     return () => {
       cancelled = true;
+      if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
         markerRef.current = null;
         accuracyCircleRef.current = null;
+        drawingRef.current = null;
       }
     };
   }, []);
 
   useEffect(() => {
-    if (markerRef.current) {
-      markerRef.current.setLatLng([latitude, longitude]);
+    const map = mapRef.current;
+    if (!mapReady || !map) return;
+    markerRef.current?.setLatLng([latitude, longitude]);
+    const ring = accuracyCircleRef.current;
+    if (ring) {
+      ring.setLatLng([latitude, longitude]);
+      const shown = accuracyMeters !== '' && Number(accuracyMeters) > 0;
+      ring.setRadius(shown ? Number(accuracyMeters) : 1);
+      ring.setStyle(shown ? { opacity: 0.6, fillOpacity: 0.1 } : { opacity: 0, fillOpacity: 0 });
     }
-    if (accuracyCircleRef.current) {
-      accuracyCircleRef.current.setLatLng([latitude, longitude]);
-      if (accuracyMeters !== '' && Number(accuracyMeters) > 0) {
-        accuracyCircleRef.current.setRadius(Number(accuracyMeters));
-        accuracyCircleRef.current.setStyle({ opacity: 0.55, fillOpacity: 0.12 });
-      } else {
-        accuracyCircleRef.current.setRadius(1);
-        accuracyCircleRef.current.setStyle({ opacity: 0, fillOpacity: 0 });
+    const drawing = drawingRef.current;
+    if (drawing) {
+      drawing.clear();
+      const code = encodeLocationCode(latitude, longitude);
+      const decoded = code ? decodeLocationCode(code) : null;
+      if (decoded) {
+        drawing.area(decoded, false);
+        drawing.spot(decoded, false);
       }
     }
-    if (mapRef.current) {
-      mapRef.current.setView([latitude, longitude], mapRef.current.getZoom() || 15);
-    }
-  }, [latitude, longitude, accuracyMeters]);
+    if (!map.getBounds().pad(-0.15).contains([latitude, longitude])) map.panTo([latitude, longitude]);
+  }, [latitude, longitude, accuracyMeters, mapReady]);
 
   useEffect(() => {
     if (!result) return;
     window.setTimeout(() => receiptRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
   }, [result]);
 
-  async function handleUseMyLocation() {
-    setNotice(null);
-    setError(null);
+  function placePin(lat: number, lng: number) {
+    stopFollowing();
+    setLatitude(Number(lat.toFixed(7)));
+    setLongitude(Number(lng.toFixed(7)));
+    setAccuracyMeters('');
+    setCaptureMethod('manual-map-pin');
+    setRoadSuggestion(null);
+    setPreview(null);
+    setLocationMessage(null);
+  }
+
+  function stopFollowing() {
+    if (watchRef.current !== null) navigator.geolocation.clearWatch(watchRef.current);
+    watchRef.current = null;
+    setFollowing(false);
+    setIsLocating(false);
+  }
+
+  // Follows the phone until the person stops it or moves the pin, so the point can be walked onto
+  // the entrance. Each reading replaces the point and its accuracy.
+  function startFollowing() {
+    setLocationMessage(null);
     if (!navigator.geolocation) {
-      setError(locale === 'es' ? 'Este navegador no admite captura de ubicación GPS. Aún puede hacer clic en el mapa.' : 'This browser does not support GPS location capture. You can still click the map.');
+      setLocationMessage({ tone: 'error', text: 'This browser cannot share a location. Tap the map to place the pin instead.' });
       return;
     }
-    if (typeof window !== 'undefined' && !window.isSecureContext && !isLocalhostHost(window.location.hostname)) {
-      setError(locale === 'es' ? 'El navegador bloquea el GPS porque el enlace no es seguro. Use HTTPS o el marcador del mapa.' : 'Your browser is blocking GPS because this link is not secure. Use HTTPS or the map pin.');
+    if (!window.isSecureContext && !isLocalhostHost(window.location.hostname)) {
+      setLocationMessage({ tone: 'error', text: 'Your browser is blocking GPS because this link is not secure. Use HTTPS or place the pin on the map.' });
       return;
     }
     setIsLocating(true);
-    navigator.geolocation.getCurrentPosition(
+    setFollowing(true);
+    let first = true;
+    watchRef.current = navigator.geolocation.watchPosition(
       (position) => {
         const capturedLatitude = Number(position.coords.latitude.toFixed(7));
         const capturedLongitude = Number(position.coords.longitude.toFixed(7));
+        const accuracy = Math.max(1, Math.round(position.coords.accuracy));
         setLatitude(capturedLatitude);
         setLongitude(capturedLongitude);
-        const matchedTerritory = territoryForPunto(territories, capturedLatitude, capturedLongitude);
-        if (matchedTerritory) setTerritoryId(matchedTerritory);
-        setAccuracyMeters(Math.round(position.coords.accuracy));
+        setAccuracyMeters(accuracy);
         setCaptureMethod('browser-gps');
         setRoadSuggestion(null);
         setPreview(null);
-        setNotice(locale === 'es' ? 'Ubicación GPS capturada. Mueva el marcador si la posición requiere corrección.' : 'GPS location captured. Move the map pin if the position needs correction.');
-        setIsLocating(false);
+        if (first) {
+          const matchedTerritory = territoryForPunto(territories, capturedLatitude, capturedLongitude);
+          if (matchedTerritory) setTerritoryId(matchedTerritory);
+          // Zoom 20 shows the 5 m square around the pin.
+          mapRef.current?.setView([capturedLatitude, capturedLongitude], 20);
+          setIsLocating(false);
+          first = false;
+        }
+        setLocationMessage({
+          tone: 'success',
+          text: accuracy <= 5 ? `Your phone places you to within about ${accuracy} m.` : `Your phone places you to within about ${accuracy} m. Stay still at the entrance for a moment; the reading usually narrows.`,
+        });
       },
-      () => {
-        setError(locale === 'es' ? 'No se pudo capturar la ubicación GPS. Aún puede hacer clic en el mapa.' : 'Unable to capture GPS location. You can still click the map.');
-        setIsLocating(false);
+      (failure) => {
+        if (failure.code === failure.PERMISSION_DENIED) {
+          stopFollowing();
+          setLocationMessage({ tone: 'error', text: 'Location is blocked for this site. Allow it in your browser, or place the pin on the map.' });
+          return;
+        }
+        // A lost signal does not end the watch; the next reading replaces this.
+        if (first) setLocationMessage({ tone: 'error', text: 'Your location has not come through yet. Try in the open, or place the pin on the map.' });
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
     );
   }
 
@@ -422,6 +466,7 @@ export function CitizenGeotagPanel({ apiBaseUrl, provinces, territories }: Citiz
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    stopFollowing();
     setIsSubmitting(true);
     setNotice(null);
     setError(null);
@@ -476,207 +521,167 @@ export function CitizenGeotagPanel({ apiBaseUrl, provinces, territories }: Citiz
     }
   }
 
+  const squareCode = encodeLocationCode(latitude, longitude);
+  const square = squareCode ? decodeLocationCode(squareCode) : null;
+
   return (
-    <section className="citizen-register-flow">
-      <article className="public-task-panel location-hero-panel">
-        <div className="location-hero-content">
-          <div className="panel-head">
-            <p className="section-label">{t('step1')}</p>
-            <h3>{t('useCurrentLocation')}</h3>
-          </div>
-          <p className="public-task-copy">
-            {t('geotagStep1Copy')}
-          </p>
-          <ol className="citizen-flow-steps" aria-label={locale === 'es' ? 'Pasos de registro' : 'Registration steps'}>
-            <li><strong>1</strong><span>{locale === 'es' ? 'Capturar GPS' : 'Capture GPS'}</span></li>
-            <li><strong>2</strong><span>{locale === 'es' ? 'Confirmar marcador' : 'Confirm pin'}</span></li>
-            <li><strong>3</strong><span>{locale === 'es' ? 'Añadir referencia' : 'Add landmark'}</span></li>
-            <li><strong>4</strong><span>{locale === 'es' ? 'Enviar y seguir' : 'Submit and track'}</span></li>
-          </ol>
-          <div className="citizen-primary-actions">
-            <button className="primary-action location-action" type="button" onClick={() => void handleUseMyLocation()} disabled={isLocating}>
-              {isLocating ? (locale === 'es' ? 'Capturando ubicación…' : 'Getting your location…') : t('useMyCurrentLocation')}
-            </button>
-            <button className="secondary-action" type="button" onClick={() => void handlePreview()} disabled={isPreviewing}>
-              {isPreviewing ? (locale === 'es' ? 'Comprobando punto…' : 'Checking point…') : t('checkAddressCode')}
-            </button>
-          </div>
-        </div>
-        <div className="location-radar" aria-hidden="true">
-          <span className="radar-ring radar-ring-1" />
-          <span className="radar-ring radar-ring-2" />
-          <span className="radar-ring radar-ring-3" />
-          <span className="radar-dot" />
-        </div>
-        <div className="location-status-grid" aria-label="Captured location summary">
-          <span className="location-metric latitude-metric"><strong>Latitude</strong>{latitude.toFixed(7)}</span>
-          <span className="location-metric longitude-metric"><strong>Longitude</strong>{longitude.toFixed(7)}</span>
-          <span className="location-metric accuracy-metric"><strong>{locale === 'es' ? 'Precisión' : 'Accuracy'}</strong>{accuracyMeters === '' ? (locale === 'es' ? 'No capturada' : 'Not captured') : `${accuracyMeters}m`}</span>
-        </div>
-        {notice ? <p className="form-notice success">{notice}</p> : null}
-        {!notice && preview ? (
-          <p className="form-notice success">{locale === 'es' ? 'Código nacional generado. Revise posibles duplicados y sugerencias antes de enviar.' : 'National address code generated. Review possible duplicates and suggestions before submitting.'}</p>
-        ) : null}
-        {error ? <p className="form-notice error">{error}</p> : null}
-      </article>
-
-      <article className="map-confirm-panel compact-map-confirm-panel">
-        <details className="quiet-disclosure map-fallback-disclosure" onToggle={(event) => { if (event.currentTarget.open) window.setTimeout(() => mapRef.current?.invalidateSize(), 80); }}>
-          <summary>
-            <span>{t('confirmPin')}</span>
-            <small>{locale === 'es' ? 'Abra solo si necesita mover el marcador manualmente' : 'Open only if you need to move the pin manually'}</small>
-          </summary>
-          <div className="geotag-map" ref={mapContainerRef} aria-label="Interactive map for location registration" />
-          <p className="institutional-note">{t('pinCopy')}</p>
-        </details>
-      </article>
-
-      <article className="public-task-panel location-form-panel compact-location-form-panel">
-        <div className="panel-head compact-form-head">
-          <div>
-            <p className="section-label">{t('step3')}</p>
-            <h3>{t('addPlaceDetails')}</h3>
-          </div>
-          <span className="form-focus-badge">{locale === 'es' ? '2 datos esenciales + contacto' : '2 essentials + contact'}</span>
-        </div>
-        <p className="public-task-copy compact-form-intro">{locale === 'es' ? 'Seleccione primero la provincia y el municipio o área de enrutamiento. La posición GPS queda como evidencia técnica y será revisada por un operador autorizado antes de cualquier publicación.' : 'Select the province and district, municipality, or routing area first. The GPS point is technical evidence and will be reviewed by an authorized operator before publication.'}</p>
-        <form id="citizen-location-form" className="territory-form citizen-form compact-location-form" onSubmit={handleSubmit}>
-          <div className="routing-first-block" aria-label="Province and official routing area">
-            <label className="territory-field important-field">
-              <span className="territory-label">{locale === 'es' ? 'Provincia' : 'Province'}</span>
-              <select className="territory-input" value={provinceCode} onChange={(event) => { setProvinceCode(event.target.value); setTerritoryId(''); setPreview(null); }} required>
-                {provinces.map((province) => (
-                  <option key={province.code} value={province.code}>{province.name}</option>
-                ))}
-              </select>
-              <span className="field-help">{locale === 'es' ? 'La provincia define el prefijo nacional del código y filtra las rutas disponibles.' : 'The province defines the national code prefix and filters available routes.'}</span>
-            </label>
-            <label className="territory-field important-field routing-area-field">
-              <span className="territory-label">{locale === 'es' ? 'Distrito / municipio o área de enrutamiento' : 'District / municipality or routing area'}</span>
-              <select className="territory-input" value={territoryId} onChange={(event) => { setTerritoryId(event.target.value); setPreview(null); }}>
-                <option value="">{locale === 'es' ? 'Pendiente de clasificación por operador' : 'Pending operator classification'}</option>
-                {officialRoutingTerritories.length ? (
-                  <optgroup label={locale === 'es' ? 'Rutas administrativas oficiales' : 'Official administrative routes'}>
-                    {officialRoutingTerritories.map((territory) => (
-                      <option key={territory.id} value={territory.id}>{territory.name}</option>
-                    ))}
-                  </optgroup>
-                ) : null}
-                {localReferenceTerritories.length ? (
-                  <optgroup label={locale === 'es' ? 'Áreas locales referenciadas' : 'Referenced local areas'}>
-                    {localReferenceTerritories.map((territory) => (
-                      <option key={territory.id} value={territory.id}>{territory.name}</option>
-                    ))}
-                  </optgroup>
-                ) : null}
-              </select>
-              <span className="field-help">{locale === 'es' ? 'Si no está seguro, deje la clasificación pendiente. El operador confirmará el área antes de publicar.' : 'If you are not sure, leave classification pending. The operator will confirm the area before publication.'}</span>
-            </label>
-            <div className="routing-status-card">
-              <span className={`status-chip ${territoryStatusClass(selectedTerritory)}`}>{routingStatusLabel(selectedTerritory, locale)}</span>
-              <strong>{selectedTerritory?.name ?? (locale === 'es' ? 'Área pendiente' : 'Area pending')}</strong>
-              <span>{selectedTerritory ? territoryTypeLabel(selectedTerritory.type, locale) : `${locale === 'es' ? 'Provincia seleccionada' : 'Selected province'}: ${selectedProvince?.name ?? provinceCode}`}</span>
+    <section className="locator-flow">
+      <div className="locator-map-column">
+        <div className="locator-map-frame">
+          <div className="locator-map" ref={mapContainerRef} role="region" aria-label="Map for placing the entrance pin. Tap the map or drag the pin." />
+          <dl className="locator-readout" aria-live="polite">
+            <div className="locator-readout-code">
+              <dt>Square code</dt>
+              <dd>
+                {square ? (
+                  <>
+                    <span className="code-part-region">{square.region}</span>
+                    <span className="code-part-dash">-</span>
+                    <span className="code-part-area">{square.area}</span>
+                    <span className="code-part-dash">-</span>
+                    <span className="code-part-spot">{square.spot}</span>
+                  </>
+                ) : (
+                  'Outside the national grid'
+                )}
+              </dd>
             </div>
-          </div>
-
-          <details className="quiet-disclosure routing-evidence-disclosure">
-            <summary>
-              <span>{locale === 'es' ? 'Fuente y alcance oficial del enrutamiento' : 'Source and official routing scope'}</span>
-              <small>{selectedTerritory ? routingStatusLabel(selectedTerritory, locale) : (locale === 'es' ? 'Revisión del operador antes de publicar' : 'Operator review before publication')}</small>
-            </summary>
-            <div className="routing-evidence-grid">
-              <span><strong>{locale === 'es' ? 'Fuente' : 'Source'}</strong>{sourceLabel(selectedTerritory, locale)}</span>
-              <span><strong>{locale === 'es' ? 'Confianza' : 'Confidence'}</strong>{confidenceLabel(selectedTerritory, locale)}</span>
-              <span><strong>{locale === 'es' ? 'Geometría' : 'Geometry'}</strong>{geometryLabel(selectedTerritory, locale)}</span>
-              <span><strong>{locale === 'es' ? 'Publicación' : 'Publication'}</strong>{publicStatusLabel(selectedTerritory, locale)}</span>
+            <div>
+              <dt>Latitude</dt>
+              <dd>{latitude.toFixed(6)}</dd>
             </div>
-          </details>
-
-          <div className="essential-form-block">
-            <label className="territory-field important-field">
-              <span className="territory-label">{t('placeLabel')}</span>
-              <input className="territory-input" value={addressLabel} onChange={(event) => setAddressLabel(event.target.value)} required placeholder={locale === 'es' ? 'Ejemplo: casa cerca de una referencia pública' : 'Example: house near a public landmark'} />
-            </label>
-            <label className="territory-field important-field">
-              <span className="territory-label">{t('landmarkLabel')}</span>
-              <input className="territory-input" value={landmark} onChange={(event) => setLandmark(event.target.value)} placeholder={locale === 'es' ? 'Vía cercana, color de portón o referencia pública' : 'Nearest road, gate color, or public landmark'} />
-            </label>
-            <label className="territory-field important-field">
-              <span className="territory-label">{t('contactLabel')}</span>
-              <input className="territory-input" value={citizenContact} onChange={(event) => setCitizenContact(event.target.value)} placeholder={locale === 'es' ? 'Teléfono o correo opcional para seguimiento' : 'Optional phone or email for follow-up'} />
-            </label>
-          </div>
-
-          <div className="location-suggestion-strip" aria-label="Location capture summary">
-            <span><strong>{locale === 'es' ? 'Punto' : 'Point'}</strong>{latitude.toFixed(5)}, {longitude.toFixed(5)}</span>
-            <span><strong>{locale === 'es' ? 'Precisión' : 'Accuracy'}</strong>{accuracyMeters === '' ? (locale === 'es' ? 'No capturada' : 'Not captured') : `${accuracyMeters}m`}</span>
-            <span><strong>{locale === 'es' ? 'Ruta' : 'Route'}</strong>{selectedTerritory?.name ?? displayedLocalArea}</span>
-          </div>
-
-          <details className="quiet-disclosure compact-secondary-disclosure">
-            <summary>{locale === 'es' ? 'Datos de identidad opcionales' : 'Optional identity details'}</summary>
-            <div className="citizen-form-grid">
-              <label className="territory-field">
-                <span className="territory-label">{locale === 'es' ? 'Nombre' : 'Name'}</span>
-                <input className="territory-input" value={citizenName} onChange={(event) => setCitizenName(event.target.value)} placeholder={locale === 'es' ? 'Opcional' : 'Optional'} />
-              </label>
-              <label className="territory-field">
-                <span className="territory-label">{t('dipLast4Label')}</span>
-                <input className="territory-input" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={dipLast4} onChange={(event) => setDipLast4(event.target.value.replace(/\D/g, '').slice(0, 4))} placeholder={locale === 'es' ? 'Opcional' : 'Optional'} />
-                <span className="field-help">{t('dipLast4Help')}</span>
-              </label>
+            <div>
+              <dt>Longitude</dt>
+              <dd>{longitude.toFixed(6)}</dd>
             </div>
-          </details>
-
-          <details className="quiet-disclosure compact-secondary-disclosure technical-evidence-disclosure">
-            <summary>
-              <span>{locale === 'es' ? 'Evidencia técnica capturada' : 'Captured technical evidence'}</span>
-              <small>{accuracyMeters === '' ? (locale === 'es' ? 'GPS pendiente' : 'GPS pending') : `${locale === 'es' ? 'Precisión' : 'Accuracy'} ${accuracyMeters}m`}</small>
-            </summary>
-            <div className="citizen-form-grid routing-confirmation-grid">
-              <div className="territory-field locked-location-field" aria-label="Captured GPS coordinates">
-                <span className="territory-label">{locale === 'es' ? 'Punto GPS' : 'GPS point'}</span>
-                <strong>{latitude.toFixed(7)}, {longitude.toFixed(7)}</strong>
-                <span className="field-help">{locale === 'es' ? 'Capturado desde GPS del dispositivo o marcador del mapa; no se publica sin revisión.' : 'Captured from the device GPS or map pin; not published without review.'}</span>
-              </div>
-              <div className="territory-field locked-location-field" aria-label="Captured GPS accuracy">
-                <span className="territory-label">{locale === 'es' ? 'Precisión GPS' : 'GPS accuracy'}</span>
-                <strong>{accuracyMeters === '' ? (locale === 'es' ? 'No capturada' : 'Not captured') : `${accuracyMeters}m`}</strong>
-                <span className="field-help">{locale === 'es' ? 'La precisión se conserva como evidencia técnica.' : 'Accuracy is kept as technical evidence.'}</span>
-              </div>
-              <div className="territory-field locked-location-field" aria-label="Province">
-                <span className="territory-label">{locale === 'es' ? 'Provincia' : 'Province'}</span>
-                <strong>{selectedProvince?.name ?? provinceCode}</strong>
-                <span className="field-help">{locale === 'es' ? 'La provincia se revisa junto con el punto GPS y el área seleccionada.' : 'The province is reviewed with the GPS point and selected area.'}</span>
-              </div>
+            <div>
+              <dt>Accuracy</dt>
+              <dd>{accuracyMeters === '' ? 'Placed by hand' : `± ${accuracyMeters} m`}</dd>
             </div>
-            <span className="field-help">{locale === 'es' ? 'Los datos técnicos apoyan la revisión. La clasificación oficial y la publicación quedan bajo control de operadores autorizados.' : 'Technical data supports review. Official classification and publication remain controlled by authorized operators.'}</span>
-          </details>
+          </dl>
+        </div>
+      </div>
 
-          <section className="privacy-notice-box" aria-labelledby="citizen-privacy-notice-heading">
-            <strong id="citizen-privacy-notice-heading">{locale === 'es' ? 'Aviso de privacidad antes de enviar' : 'Privacy notice before submission'}</strong>
-            <p>{locale === 'es' ? 'La plataforma recogerá la referencia de ubicación, datos técnicos del dispositivo y cualquier nombre, contacto o últimos 4 dígitos del D.I.P. que decida facilitar. Estos datos se usan solo para revisión autorizada, seguimiento y corrección del registro en este entorno de staging.' : 'The platform will collect the location reference, technical device evidence, and any name, contact, or D.I.P. last 4 digits you choose to provide. This data is used only for authorized review, follow-up, and registry correction in this staging environment.'}</p>
-            <label className="privacy-consent-check">
-              <input type="checkbox" checked={privacyAcknowledged} onChange={(event) => setPrivacyAcknowledged(event.target.checked)} required />
-              <span>{locale === 'es' ? 'Entiendo que este envío no crea un registro oficial de producción y que mis datos serán revisados por operadores autorizados.' : 'I understand this submission does not create an official production record and my data will be reviewed by authorized operators.'}</span>
-            </label>
+      <div className="locator-main">
+        <form id="citizen-location-form" className="locator-form" onSubmit={handleSubmit}>
+          <section className="locator-section" aria-labelledby="locator-entrance-title">
+            <h2 id="locator-entrance-title">Mark the entrance</h2>
+            <p className="locator-section-copy">{t('geotagStep1Copy')}</p>
+            <div className="locator-locate">
+              <button className={following ? 'secondary-action' : 'primary-action location-action'} type="button" aria-pressed={following} onClick={() => (following ? stopFollowing() : startFollowing())}>
+                {following ? (isLocating ? 'Getting your location…' : 'Stop following me') : t('useMyCurrentLocation')}
+              </button>
+              <span className="locator-locate-hint">{following ? 'The pin follows your phone. Stop when it sits on the entrance.' : 'Or tap the map, or drag the pin.'}</span>
+            </div>
+            {locationMessage ? (
+              <p className={`form-notice ${locationMessage.tone}`} role={locationMessage.tone === 'error' ? 'alert' : 'status'}>
+                {locationMessage.text}
+              </p>
+            ) : null}
           </section>
 
-          <div className="compact-form-actions">
-            <button className="secondary-action" type="button" onClick={() => void handlePreview()} disabled={isPreviewing}>
-              {isPreviewing ? (locale === 'es' ? 'Comprobando punto…' : 'Checking point…') : t('checkAddressCode')}
-            </button>
-            <button className="primary-action" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? (locale === 'es' ? 'Enviando…' : 'Submitting…') : t('submitLocation')}
-            </button>
-          </div>
+          <section className="locator-section" aria-labelledby="locator-area-title">
+            <h2 id="locator-area-title">Area</h2>
+            <div className="locator-pair">
+              <label className="territory-field">
+                <span className="territory-label">Province</span>
+                <select className="territory-input" value={provinceCode} onChange={(event) => { setProvinceCode(event.target.value); setTerritoryId(''); setPreview(null); }} required>
+                  {provinces.map((province) => (
+                    <option key={province.code} value={province.code}>{province.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="territory-field">
+                <span className="territory-label">District, municipality or routing area</span>
+                <select className="territory-input" value={territoryId} onChange={(event) => { setTerritoryId(event.target.value); setPreview(null); }}>
+                  <option value="">Not sure (an operator will classify it)</option>
+                  {officialRoutingTerritories.length ? (
+                    <optgroup label="Official administrative routes">
+                      {officialRoutingTerritories.map((territory) => (
+                        <option key={territory.id} value={territory.id}>{territory.name}</option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                  {localReferenceTerritories.length ? (
+                    <optgroup label="Referenced local areas">
+                      {localReferenceTerritories.map((territory) => (
+                        <option key={territory.id} value={territory.id}>{territory.name}</option>
+                      ))}
+                    </optgroup>
+                  ) : null}
+                </select>
+              </label>
+            </div>
+            <p className="locator-route">
+              <span className={`status-chip ${territoryStatusClass(selectedTerritory)}`}>{routingStatusLabel(selectedTerritory, locale)}</span>
+              <span>{selectedTerritory ? `${selectedTerritory.name} · ${territoryTypeLabel(selectedTerritory.type, locale)}` : `${selectedProvince?.name ?? provinceCode}. The operator confirms the area before publication.`}</span>
+            </p>
+            <details className="quiet-disclosure routing-evidence-disclosure">
+              <summary>Source and official routing scope</summary>
+              <dl className="locator-facts">
+                <div><dt>Source</dt><dd>{sourceLabel(selectedTerritory, locale)}</dd></div>
+                <div><dt>Confidence</dt><dd>{confidenceLabel(selectedTerritory, locale)}</dd></div>
+                <div><dt>Geometry</dt><dd>{geometryLabel(selectedTerritory, locale)}</dd></div>
+                <div><dt>Publication</dt><dd>{publicStatusLabel(selectedTerritory, locale)}</dd></div>
+              </dl>
+            </details>
+          </section>
+
+          <section className="locator-section" aria-labelledby="locator-place-title">
+            <h2 id="locator-place-title">About the place</h2>
+            <div className="locator-pair">
+              <label className="territory-field">
+                <span className="territory-label">{t('placeLabel')}</span>
+                <input className="territory-input" value={addressLabel} onChange={(event) => setAddressLabel(event.target.value)} required placeholder="Example: house near a public landmark" />
+              </label>
+              <label className="territory-field">
+                <span className="territory-label">{t('landmarkLabel')}</span>
+                <input className="territory-input" value={landmark} onChange={(event) => setLandmark(event.target.value)} placeholder="Road, gate colour or landmark" />
+              </label>
+              <label className="territory-field">
+                <span className="territory-label">{t('contactLabel')}</span>
+                <input className="territory-input" value={citizenContact} onChange={(event) => setCitizenContact(event.target.value)} placeholder="Phone or email, optional" />
+              </label>
+            </div>
+            <details className="quiet-disclosure">
+              <summary>Identity details, optional</summary>
+              <div className="locator-pair">
+                <label className="territory-field">
+                  <span className="territory-label">Name</span>
+                  <input className="territory-input" value={citizenName} onChange={(event) => setCitizenName(event.target.value)} />
+                </label>
+                <label className="territory-field">
+                  <span className="territory-label">{t('dipLast4Label')}</span>
+                  <input className="territory-input" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={dipLast4} onChange={(event) => setDipLast4(event.target.value.replace(/\D/g, '').slice(0, 4))} aria-describedby="locator-dip-help" />
+                  <span className="field-help" id="locator-dip-help">{t('dipLast4Help')}</span>
+                </label>
+              </div>
+            </details>
+          </section>
+
+          <section className="locator-section locator-privacy" aria-labelledby="citizen-privacy-notice-heading">
+            <h2 id="citizen-privacy-notice-heading">Before you send</h2>
+            <p className="locator-section-copy">The platform keeps the point, its accuracy and any name, contact or D.I.P. last 4 digits you give. They are used only for authorized review, follow-up and correction of the record in this staging environment.</p>
+            <label className="privacy-consent-check">
+              <input type="checkbox" checked={privacyAcknowledged} onChange={(event) => setPrivacyAcknowledged(event.target.checked)} required />
+              <span>I understand this submission does not create an official production record and my data will be reviewed by authorized operators.</span>
+            </label>
+            {notice ? <p className="form-notice success" role="status">{notice}</p> : null}
+            {error ? <p className="form-notice error" role="alert">{error}</p> : null}
+            <div className="locator-actions">
+              <button className="primary-action" type="submit" disabled={isSubmitting}>
+                {isSubmitting ? 'Submitting…' : t('submitLocation')}
+              </button>
+              <button className="secondary-action" type="button" onClick={() => void handlePreview()} disabled={isPreviewing}>
+                {isPreviewing ? 'Checking point…' : t('checkAddressCode')}
+              </button>
+            </div>
+          </section>
         </form>
-      </article>
 
       {(preview || roadSuggestion || result) ? (
         <article className="public-task-panel address-preview-panel">
         <div className="panel-head">
-          <p className="section-label">{t('step4')}</p>
           <h3>{t('addressCodePreview')}</h3>
         </div>
         {preview ? (
@@ -684,9 +689,6 @@ export function CitizenGeotagPanel({ apiBaseUrl, provinces, territories }: Citiz
             <p>{locale === 'es' ? 'Código provisional de dirección' : 'Provisional address code'}</p>
             <strong>{preview.grid_code}</strong>
             <span>{selectedTerritory?.name ?? preview.territory_name ?? (locale === 'es' ? 'Área pendiente de clasificación' : 'Area pending classification')}</span>
-            {preview.address_code ? (
-              <span>{preview.address_code.cell_size_meters}m location cell · checksum {preview.address_code.checksum}</span>
-            ) : null}
           </div>
         ) : (
           <p className="panel-state">{t('previewPrompt')}</p>
@@ -750,6 +752,7 @@ export function CitizenGeotagPanel({ apiBaseUrl, provinces, territories }: Citiz
         <p className="submission-security-note">{locale === 'es' ? 'Todos los envíos se protegen y son revisados por operadores autorizados.' : 'All submissions are protected and reviewed by authorized operators.'}</p>
         </article>
       ) : null}
+      </div>
     </section>
   );
 }

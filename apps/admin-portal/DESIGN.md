@@ -57,23 +57,39 @@ Wherever a location code is shown large, its parts keep fixed colours: the regio
 
 ## Homepage
 
-- The hero leads with the code check: the title, the address code field and its button, then one sentence on what the service does.
+- The hero is the service itself: a live map of the national grid beside the address code field. On load it plays a short tour of the example code `BI-CNZA-6847`, flying from its region to its 500 m area to its 5 m square, with a note on each part. Visitors can type a code, tap the map for the square under their finger, or follow their phone's location, and the readout asks the public register whether that square has a published address.
+- A "How it works" link in the hero leads to the code story further down the page.
+- Below the hero, in order: why the country needs codes (named streets against all streets, from the OpenStreetMap figures in the research notes), how a code is read (a map that stays in view while six steps scroll past, each lighting its part of the code), the neighbours scene (three gates, each with its own code), how a location becomes official (annotated photos of capture and review), and the public services.
 - The homepage has no staff sign-in link; staff open `/login` directly.
-- The hero photo shows three neighbouring homes, each with its own gate marked with a rectangle in the spot colour and its real code. From 1280px the scene sits behind the title; below 1280px it is a band under the code check, so the motion is never hidden behind text.
-- The "how to read" block sits on a pale green panel (`--field-soft`), the palest tint on which the region, area and spot colours all keep 4.5:1.
-- White text over the photo keeps at least 4.5:1 contrast (3:1 for the title) at every width. The scrim is tuned to the current photo; measure again whenever the photo changes.
+- The footer is white: a skyline of squares that rises into view, the coat of arms over the national motto in the flag's colours (Unidad green, Paz blue, Justicia red), the public services and sources, the company signature, and the service's name set across the full content width at the very bottom.
+- Text on the deep green hero keeps at least 4.5:1 contrast, apart from the tour's dimmed notes for parts it has not reached yet; the code part colours have lighter variants for that background.
+
+## Maps
+
+- Every map uses `createBaseMap` and `CodeDrawing` from `components/map-kit.ts`, so the homepage, the code story, register a location and check a code draw codes the same way.
+- Tiles are OpenStreetMap at reduced saturation, so the code's own colours lead. The attribution keeps a plain Leaflet prefix.
+- A page scroll never zooms a map; the zoom buttons and pinch do. Maps go no wider than zoom 5, which still fits all three grids on a phone.
+- Each drawn part carries a short note in its own colour: the region's grid, the 500 m area, the row and column the digits count, and the 5 m square. After every move `arrangeNotes` places each note in its first spot that stays inside the map and clear of the square, the map's controls and the notes placed before it, the square's note first. The area's and the region's notes hide when no spot is clear, because the code beside the map still names them.
+- The dense 5 m grid is drawn only after a flight lands; Leaflet scales vector layers while it zooms.
+
+## Locator pages
+
+Register a location (`/geotag`) and check a code (`/issue`) share one layout, the `locator-*` classes: the map and its readout beside the page's sections from 1024px, the map above them on smaller screens. The readout shows the square's code in its part colours, then the latitude, longitude and the page's own fact (the reading's accuracy on register a location, the register's status on check a code). Sections are split by one hairline each, and disclosures inside them carry no rules.
+
+- Register a location: tap the map, drag the pin, or follow the phone's location; the pin and its 5 m square move together and the readout follows.
+- Check a code: any valid code draws its square and area on the map, whether or not an address has been published for it. A published record shows its details and the square its entrance sits in; a code that does not decode gets an explanation of the three parts. Tapping the map checks the square under the finger, and the toggle on the map switches between the 500 m area and the 5 m square up close.
 
 ## Motion
 
-- Motion explains, it does not decorate: the emblem's stars arrive once on load, and the homepage scene draws each entrance's mark and then shows its code, on a slow loop.
-- CSS keyframes only. No interaction transitions and no translate motion; the geometry guard checks both.
-- The resting state of every animated element is its finished frame, so when reduced motion turns animation off the content still shows.
+- Motion explains, it does not decorate: the emblem's stars arrive once on load, the hero map tours the example code, the story map moves with its steps, and photo notes and the street figures appear as they scroll into view.
+- CSS keyframes and the `motion` package (`motion/react`) with the easing curves in `lib/motion.ts`. No CSS transitions and no translate motion in the stylesheet; the geometry guard checks both.
+- The resting state of every animated element is its finished frame. With reduced motion, maps jump straight to their final view and every scroll-revealed element shows at once.
 
 ## Imagery
 
 - Photographs show well-kept homes and streets in Equatorial Guinea, with no damage, clutter or legible signs.
 - Every place on the site gets its own picture; never reuse one image in two places.
-- Text sits on a photo only over a measured scrim, never on a card floating over the image.
+- Notes on a photo are small labels pinned to one point, placed clear of faces, never a card floating over the image.
 
 ## Page rule
 
