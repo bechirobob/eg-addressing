@@ -1,0 +1,382 @@
+{
+ "description": "Points read from the live citizen app at address.becoreops.com, with the code it showed for each.",
+ "points": [
+  {
+   "latitude": -1.40334314,
+   "longitude": 5.63132764,
+   "code": "AN-AHZH-3849"
+  },
+  {
+   "latitude": -1.40989304,
+   "longitude": 5.631546339999999,
+   "code": "AN-AHRF-9354"
+  },
+  {
+   "latitude": -1.40536732,
+   "longitude": 5.63352632,
+   "code": "AN-AHVV-9398"
+  },
+  {
+   "latitude": -1.410592,
+   "longitude": 5.63217856,
+   "code": "AN-AHRF-7869"
+  },
+  {
+   "latitude": -1.40818452,
+   "longitude": 5.62957368,
+   "code": "AN-AHVV-3110"
+  },
+  {
+   "latitude": -1.4089332,
+   "longitude": 5.630246140000001,
+   "code": "AN-AHVV-1425"
+  },
+  {
+   "latitude": -1.4042447800000002,
+   "longitude": 5.632151,
+   "code": "AN-AHZH-1868"
+  },
+  {
+   "latitude": -1.40336186,
+   "longitude": 5.631388159999999,
+   "code": "AN-AHZH-3851"
+  },
+  {
+   "latitude": -1.4039464599999998,
+   "longitude": 5.6305794,
+   "code": "AN-AHZH-2533"
+  },
+  {
+   "latitude": -1.4103744799999998,
+   "longitude": 5.63278574,
+   "code": "AN-AHRF-8282"
+  },
+  {
+   "latitude": 3.42406862,
+   "longitude": 8.75608066,
+   "code": "BI-BHSJ-9488"
+  },
+  {
+   "latitude": 3.5864839799999997,
+   "longitude": 8.8675794,
+   "code": "BI-BYSF-8564"
+  },
+  {
+   "latitude": 3.58687514,
+   "longitude": 8.86853198,
+   "code": "BI-BYSF-9485"
+  },
+  {
+   "latitude": 3.40426782,
+   "longitude": 8.73392356,
+   "code": "BI-BGFN-5696"
+  },
+  {
+   "latitude": 3.3425482285714283,
+   "longitude": 8.729846414285714,
+   "code": "BI-BBEV-9106"
+  },
+  {
+   "latitude": 3.7216150800000003,
+   "longitude": 8.68984208,
+   "code": "BI-CKJT-7116"
+  },
+  {
+   "latitude": 3.5858918600000003,
+   "longitude": 8.868725880000001,
+   "code": "BI-BYSF-7290"
+  },
+  {
+   "latitude": 3.7507898400000004,
+   "longitude": 8.77410538,
+   "code": "BI-CNYY-1787"
+  },
+  {
+   "latitude": 3.7422994000000003,
+   "longitude": 8.77324598,
+   "code": "BI-CNFC-2968"
+  },
+  {
+   "latitude": 3.4393206399999996,
+   "longitude": 8.62129786,
+   "code": "BI-BKBR-3094"
+  },
+  {
+   "latitude": 3.74133754,
+   "longitude": 8.80740914,
+   "code": "BI-CNFM-0826"
+  },
+  {
+   "latitude": 3.7068137,
+   "longitude": 8.71890836,
+   "code": "BI-CJHG-4461"
+  },
+  {
+   "latitude": 3.3388704600000003,
+   "longitude": 8.66713068,
+   "code": "BI-BBED-1013"
+  },
+  {
+   "latitude": 3.7841172166666666,
+   "longitude": 8.715336583333334,
+   "code": "BI-CRKS-5381"
+  },
+  {
+   "latitude": 3.4338371000000003,
+   "longitude": 8.798744000000001,
+   "code": "BI-BJVP-1036"
+  },
+  {
+   "latitude": 3.7599166600000005,
+   "longitude": 8.79249618,
+   "code": "BI-CPRY-1995"
+  },
+  {
+   "latitude": 3.75084924,
+   "longitude": 8.8210315,
+   "code": "BI-CNZK-1829"
+  },
+  {
+   "latitude": 3.7160806,
+   "longitude": 8.684843420000002,
+   "code": "BI-CKAV-4905"
+  },
+  {
+   "latitude": 3.7403182999999998,
+   "longitude": 8.810289560000001,
+   "code": "BI-CMXP-8590"
+  },
+  {
+   "latitude": 3.7859175466666666,
+   "longitude": 8.715515573333333,
+   "code": "BI-CRKS-9385"
+  },
+  {
+   "latitude": 2.14575282,
+   "longitude": 11.308246559999999,
+   "code": "RM-SGQM-9179"
+  },
+  {
+   "latitude": 1.8452253199999997,
+   "longitude": 9.79955852,
+   "code": "RM-PAMF-0109"
+  },
+  {
+   "latitude": 1.83272506,
+   "longitude": 10.38396106,
+   "code": "RM-NXMS-3613"
+  },
+  {
+   "latitude": 1.8531252000000003,
+   "longitude": 10.24135066,
+   "code": "RM-PBTN-8439"
+  },
+  {
+   "latitude": 1.8628920399999997,
+   "longitude": 9.762443719999998,
+   "code": "RM-PDSG-9183"
+  },
+  {
+   "latitude": 1.84388112,
+   "longitude": 9.770574060000001,
+   "code": "RM-NZJC-7164"
+  },
+  {
+   "latitude": 2.14403642,
+   "longitude": 11.336233399999998,
+   "code": "RM-SGQV-5402"
+  },
+  {
+   "latitude": 1.84901248,
+   "longitude": 9.80357052,
+   "code": "RM-PAMF-8598"
+  },
+  {
+   "latitude": 1.6761157399999997,
+   "longitude": 11.27315726,
+   "code": "RM-MEAB-9614"
+  },
+  {
+   "latitude": 2.15752402,
+   "longitude": 11.33794028,
+   "code": "RM-SKXF-5339"
+  },
+  {
+   "latitude": 2.1453021399999996,
+   "longitude": 11.339214179999999,
+   "code": "RM-SGQV-8268"
+  },
+  {
+   "latitude": 1.84146042,
+   "longitude": 9.758508459999998,
+   "code": "RM-NZHZ-1795"
+  },
+  {
+   "latitude": 1.7121958555555556,
+   "longitude": 9.777843111111112,
+   "code": "RM-MNZM-5928"
+  },
+  {
+   "latitude": 1.86106442,
+   "longitude": 9.821091160000002,
+   "code": "RM-PDSX-5188"
+  },
+  {
+   "latitude": 1.64202394,
+   "longitude": 11.270206980000001,
+   "code": "RM-KWKG-4149"
+  },
+  {
+   "latitude": 1.8559367000000002,
+   "longitude": 9.788899400000002,
+   "code": "RM-PCQT-3771"
+  },
+  {
+   "latitude": 1.8302446199999998,
+   "longitude": 9.767255859999999,
+   "code": "RM-NWCQ-6990"
+  },
+  {
+   "latitude": 1.80915372,
+   "longitude": 9.77285986,
+   "code": "RM-NQVK-0315"
+  },
+  {
+   "latitude": 1.808942342857143,
+   "longitude": 9.771285871428573,
+   "code": "RM-NPSP-9880"
+  },
+  {
+   "latitude": 1.61899226,
+   "longitude": 11.33561462,
+   "code": "RM-KQAX-3307"
+  },
+  {
+   "latitude": 1.84995308,
+   "longitude": 9.81923188,
+   "code": "RM-PBPF-0646"
+  },
+  {
+   "latitude": 1.8682566571428574,
+   "longitude": 9.7808358,
+   "code": "RM-PFXC-1092"
+  },
+  {
+   "latitude": 2.17318182,
+   "longitude": 11.3405211,
+   "code": "RM-SREN-0096"
+  },
+  {
+   "latitude": 1.60508472,
+   "longitude": 11.243598,
+   "code": "RM-KKTM-2358"
+  },
+  {
+   "latitude": 1.0083126999999998,
+   "longitude": 10.756579859999999,
+   "code": "RM-CYQP-0725"
+  },
+  {
+   "latitude": 1.854056942857143,
+   "longitude": 9.805877728571428,
+   "code": "RM-PBPC-9649"
+  },
+  {
+   "latitude": 1.857836514285714,
+   "longitude": 9.779756957142856,
+   "code": "RM-PCQR-7968"
+  },
+  {
+   "latitude": 1.84451286,
+   "longitude": 9.77193026,
+   "code": "RM-NZJC-8594"
+  },
+  {
+   "latitude": 1.8596952444444443,
+   "longitude": 9.799334322222222,
+   "code": "RM-PDSS-2104"
+  },
+  {
+   "latitude": 1.86305478,
+   "longitude": 9.78314234,
+   "code": "RM-PDSN-9543"
+  },
+  {
+   "latitude": -1.46488264,
+   "longitude": 5.64304158,
+   "code": "AN-AFSW-7612"
+  },
+  {
+   "latitude": -1.40313618,
+   "longitude": 5.63148264,
+   "code": "AN-AHZH-4353"
+  },
+  {
+   "latitude": -1.4091864142857145,
+   "longitude": 5.620797885714285,
+   "code": "AN-AHVS-0815"
+  },
+  {
+   "latitude": -1.43512654,
+   "longitude": 5.6531590000000005,
+   "code": "AN-AGWT-3537"
+  },
+  {
+   "latitude": 3.2467672399999996,
+   "longitude": 8.590094439999998,
+   "code": "BI-ASQG-7301"
+  },
+  {
+   "latitude": 3.7859586,
+   "longitude": 8.715474160000001,
+   "code": "BI-CRKS-9484"
+  },
+  {
+   "latitude": 3.4379206399999993,
+   "longitude": 8.46346312,
+   "code": "BI-BJRD-9988"
+  },
+  {
+   "latitude": 3.7226338999999995,
+   "longitude": 8.92413368,
+   "code": "BI-CKNC-9619"
+  },
+  {
+   "latitude": 0.8934346999999999,
+   "longitude": 9.3324376,
+   "code": "RM-BQVX-5224"
+  },
+  {
+   "latitude": 2.35346846,
+   "longitude": 9.8237164,
+   "code": "RM-VNTC-4037"
+  },
+  {
+   "latitude": 0.8977374000000001,
+   "longitude": 9.3048762,
+   "code": "RM-BRXK-4710"
+  },
+  {
+   "latitude": 1.88983706,
+   "longitude": 11.414722620000001,
+   "code": "RM-PPAT-3160"
+  }
+ ],
+ "site_sample": {
+  "latitude": 3.757046,
+  "longitude": 8.783079,
+  "code": "BI-CPGY-5586"
+ },
+ "known_centres": [
+  {
+   "code": "BI-CNZA-6847",
+   "latitude": 3.753111,
+   "longitude": 8.781322
+  },
+  {
+   "code": "RM-PEVE-1160",
+   "latitude": 1.8638,
+   "longitude": 9.7704
+  }
+ ]
+}

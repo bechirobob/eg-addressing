@@ -15,6 +15,7 @@ from typing import Any, Iterator
 import psycopg
 from psycopg.rows import dict_row
 
+from app import location_code
 from app.address_codes import generate_national_address_code, validate_national_address_code
 
 PASSWORD_SALT = 'eg-addressing-demo-salt'
@@ -2593,7 +2594,7 @@ def geotag_duplicate_summary() -> dict[str, Any]:
 
 def build_address_record_bundle(geotag: dict[str, Any]) -> dict[str, Any]:
     address_code = geotag['grid_code']
-    province_code = geotag.get('province_code') or (address_code.split('-')[1] if '-' in address_code else None)
+    province_code = geotag.get('province_code') or _province_code_from_public_code(address_code)
     raw_routing_assignment = geotag.get('routing_assignment')
     routing_assignment: dict[str, Any] = raw_routing_assignment if isinstance(raw_routing_assignment, dict) else {}
     reviewed_road = geotag.get('reviewed_road_name') or geotag.get('suggested_road_name')
@@ -2791,6 +2792,7 @@ def search_address_records(q: str | None = None, status: str | None = None, prov
 
 
 def get_address_record_case_file(address_code: str) -> dict[str, Any]:
+    address_code = location_code.normalize(address_code) or address_code
     records = search_address_records(q=address_code, limit=5)
     exact = next((record for record in records if record['address_code'].lower() == address_code.lower()), None)
     if not exact:
@@ -3002,6 +3004,7 @@ def _province_code_from_public_code(code: str) -> str | None:
 
 
 def public_address_code_record_lookup(code: str) -> dict[str, Any]:
+    code = location_code.normalize(code) or code
     address_code = describe_address_code(code)
     result: dict[str, Any] = {
         **address_code,

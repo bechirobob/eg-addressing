@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from app.data import MODULES
 from app.evidence_storage import EvidenceObjectNotFound, EvidenceStorageError, read_evidence_object, store_evidence_object
+from app import location_code
 from app.address_codes import coordinate_grid_cell
 from app.ops_status import migration_status
 from app.query_contracts import paginated_response
@@ -1865,14 +1866,17 @@ def public_geotag_submission_tracking(submission_id: str, request: Request) -> d
 def public_tracking_lookup(lookup_code: str, request: Request) -> dict[str, Any]:
     _check_public_rate_limit(request, 'public-tracking')
     normalized = lookup_code.strip()
+    short_code = location_code.normalize(normalized)
     items = list_citizen_geotag_submissions()
     for item in items:
         if item['id'] == normalized:
             return _public_tracking_payload(item, lookup_type='submission-id')
+    if short_code:
+        normalized = short_code
     for item in items:
         if str(item.get('grid_code', '')).upper() == normalized.upper():
             return _public_tracking_payload(item, lookup_type='address-code')
-    if normalized.upper().startswith('EG-'):
+    if short_code or normalized.upper().startswith('EG-'):
         record = _strip_identity_fields(public_address_code_record_lookup(normalized))
         return {
             'lookup_type': 'address-code',
