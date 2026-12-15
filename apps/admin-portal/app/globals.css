@@ -50,6 +50,8 @@
   --slate: #557391;
   --slate-dark: #2a4258;
   --slate-soft: #e8eef3;
+  --teal: #12b5a6;
+  --teal-ink: #0b7a70;
 
   --radius-hairline: 1.6px;
   --radius-xs: 2.4px;
@@ -288,15 +290,6 @@ textarea {
   min-height: 100vh;
   min-height: 100svh;
   background: var(--page-bg);
-}
-
-/* The flag's green, white and red as a band across the top of every page. */
-.page-shell::before {
-  content: "";
-  display: block;
-  flex: none;
-  height: 8px;
-  background: linear-gradient(to bottom, var(--green-bright) 0 3px, var(--paper) 3px 5px, var(--route) 5px 8px);
 }
 
 .staging-notice {
@@ -1680,7 +1673,7 @@ dl dd {
 }
 
 .scene-part-area {
-  fill: var(--slate);
+  fill: var(--route);
 }
 
 .scene-part-spot {
@@ -1752,7 +1745,7 @@ dl dd {
 }
 
 .code-part-area {
-  color: var(--slate);
+  color: var(--route);
 }
 
 .code-part-spot {
@@ -1760,7 +1753,16 @@ dl dd {
 }
 
 .code-part-dash {
-  color: var(--line-2);
+  color: var(--ink-3);
+}
+
+/* The spot's two halves, in their band colours where the homepage story reads them one at a time. */
+.code-part-row {
+  color: var(--slate-dark);
+}
+
+.code-part-column {
+  color: var(--teal-ink);
 }
 
 .home-services {
@@ -1917,19 +1919,15 @@ dl dd {
   font-variant-numeric: tabular-nums;
 }
 
-/* Live map hero: the check form and the readout on a deep green panel, with the map beside them
-   on wide screens and between them on phones. Code parts take light tints of the code colours,
-   which hold above 5:1 on the panel. */
+/* Live map hero: the check form and the readout on white, with the map beside them on wide
+   screens and between them on phones. */
 .live-hero {
   display: grid;
   grid-template-areas: "intro" "map" "readout";
   grid-template-columns: minmax(0, 1fr);
-  background: var(--green-ink);
-  color: var(--paper);
-}
-
-.live-hero :focus-visible {
-  outline-color: var(--green-light);
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .live-hero-intro {
@@ -1942,7 +1940,7 @@ dl dd {
 
 .live-hero h1 {
   max-width: 15ch;
-  color: var(--paper);
+  color: var(--ink);
   font-size: clamp(30px, 1.6vw + 22px, 46px);
   line-height: 1.08;
   letter-spacing: -0.02em;
@@ -1950,7 +1948,7 @@ dl dd {
 
 .live-hero-lead {
   max-width: 44ch;
-  color: rgb(255 255 255 / 0.86);
+  color: var(--ink-2);
   font-size: var(--text-body-lg);
   line-height: 24px;
 }
@@ -1962,7 +1960,7 @@ dl dd {
 }
 
 .live-check label {
-  color: rgb(255 255 255 / 0.86);
+  color: var(--ink-2);
   font-size: var(--text-body-sm);
   font-weight: 600;
   line-height: 18px;
@@ -1979,7 +1977,7 @@ dl dd {
   min-width: 0;
   height: 48px;
   padding: 0 14px;
-  border: 1px solid var(--paper);
+  border: 1px solid var(--line-2);
   border-radius: var(--radius-control);
   background: var(--paper);
   color: var(--ink);
@@ -1996,21 +1994,17 @@ dl dd {
 .live-check-row button {
   min-height: 48px;
   padding: 0 20px;
-  border-color: var(--paper);
-  background: var(--paper);
-  color: var(--green-ink);
   font-size: var(--text-body-lg);
 }
 
-.live-check-row button:hover,
 .live-check-row button.is-pressed {
-  border-color: var(--field-2);
-  background: var(--field-2);
-  color: var(--green-ink);
+  border-color: var(--green-ink);
+  background: var(--green-ink);
+  color: var(--paper);
 }
 
 .live-check-error {
-  color: #ffc9c5;
+  color: var(--route-ink);
   font-size: var(--text-body-sm);
   line-height: 18px;
 }
@@ -2022,20 +2016,9 @@ dl dd {
   gap: 8px 20px;
 }
 
-.live-actions .live-locate {
-  border-color: rgb(255 255 255 / 0.56);
-  background: transparent;
-  color: var(--paper);
-}
-
-.live-actions .live-locate:hover {
-  border-color: var(--paper);
-  color: var(--paper);
-}
-
 .live-actions .live-locate[aria-pressed='true'] {
-  border-color: var(--green-light);
-  background: var(--green-light);
+  border-color: var(--green);
+  background: var(--field);
   color: var(--green-ink);
 }
 
@@ -2043,7 +2026,7 @@ dl dd {
   display: inline-flex;
   align-items: center;
   min-height: 40px;
-  color: var(--paper);
+  color: var(--green-ink);
   font-size: var(--text-body);
   font-weight: 600;
   text-decoration: underline;
@@ -2051,12 +2034,12 @@ dl dd {
 }
 
 .live-how:hover {
-  color: var(--green-light);
+  color: var(--green);
 }
 
 .live-gps-note {
   max-width: 48ch;
-  color: rgb(255 255 255 / 0.86);
+  color: var(--ink-2);
   font-size: var(--text-body-sm);
   line-height: 18px;
 }
@@ -2107,24 +2090,8 @@ dl dd {
   font-variant-numeric: tabular-nums;
 }
 
-.live-hero .code-part-region {
-  color: #62d26f;
-}
-
-.live-hero .code-part-area {
-  color: #a9c0d6;
-}
-
-.live-hero .code-part-spot {
-  color: #7cc0ff;
-}
-
-.live-hero .code-part-dash {
-  color: rgb(255 255 255 / 0.5);
-}
-
 .live-readout-source {
-  color: rgb(255 255 255 / 0.8);
+  color: var(--ink-2);
   font-size: var(--text-body-sm);
   line-height: 18px;
 }
@@ -2134,7 +2101,7 @@ dl dd {
   gap: 12px;
   margin-top: 8px;
   padding: 14px 0 0;
-  border-top: 1px solid rgb(255 255 255 / 0.18);
+  border-top: 1px solid var(--line);
   list-style: none;
 }
 
@@ -2142,7 +2109,7 @@ dl dd {
   display: grid;
   grid-template-columns: 68px minmax(0, 1fr);
   gap: 12px;
-  color: rgb(255 255 255 / 0.9);
+  color: var(--ink-2);
   font-size: var(--text-body-sm);
   line-height: 19px;
 }
@@ -2155,25 +2122,27 @@ dl dd {
 }
 
 .live-notes a {
-  color: var(--green-light);
+  color: var(--green-ink);
   font-weight: 600;
 }
 
 .live-notes a:hover {
-  color: var(--paper);
+  color: var(--green);
 }
 
+/* Parts the tour has not reached keep their key colour; only their sentence steps back. */
 .live-notes .is-waiting {
-  opacity: 0.4;
+  color: var(--ink-3);
 }
 
 .live-notes .is-current {
+  color: var(--ink);
   animation: live-note-in 480ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes live-note-in {
   from {
-    opacity: 0.4;
+    color: var(--ink-3);
   }
 }
 
@@ -2198,6 +2167,24 @@ dl dd {
   .live-map {
     height: auto;
     min-height: 560px;
+  }
+}
+
+/* While a map flies to a new view its drawing and notes step out, and fade back in once it lands:
+   Leaflet stretches vector layers during a flight instead of redrawing them. */
+.leaflet-container.is-flying .leaflet-overlay-pane,
+.leaflet-container.is-flying .leaflet-tooltip-pane {
+  visibility: hidden;
+}
+
+.leaflet-container:not(.is-flying) .leaflet-overlay-pane,
+.leaflet-container:not(.is-flying) .leaflet-tooltip-pane {
+  animation: map-drawing-in 240ms ease-out both;
+}
+
+@keyframes map-drawing-in {
+  from {
+    opacity: 0;
   }
 }
 
@@ -2236,20 +2223,34 @@ dl dd {
 }
 
 .leaflet-tooltip.map-note-area {
-  border-color: var(--slate);
+  border-color: var(--route);
 }
 
 .map-note-area b {
+  color: var(--route);
+}
+
+.leaflet-tooltip.map-note-row {
+  border-color: var(--slate-dark);
+}
+
+.map-note-row b {
   color: var(--slate-dark);
 }
 
-.leaflet-tooltip.map-note-spot,
-.leaflet-tooltip.map-note-band {
+.leaflet-tooltip.map-note-column {
+  border-color: var(--teal);
+}
+
+.map-note-column b {
+  color: var(--teal-ink);
+}
+
+.leaflet-tooltip.map-note-spot {
   border-color: var(--water);
 }
 
-.map-note-spot b,
-.map-note-band b {
+.map-note-spot b {
   color: var(--water-ink);
 }
 
@@ -2319,12 +2320,6 @@ dl dd {
   font-variant-numeric: tabular-nums;
 }
 
-.code-story-code .code-part-region:not(.is-lit),
-.code-story-code .code-part-area:not(.is-lit),
-.code-story-code .code-part-spot > span:not(.is-lit) {
-  opacity: 0.28;
-}
-
 .code-story-code .is-lit {
   text-decoration: underline;
   text-decoration-thickness: 3px;
@@ -2334,7 +2329,7 @@ dl dd {
 
 @keyframes story-lit {
   from {
-    opacity: 0.28;
+    text-decoration-color: transparent;
   }
 }
 
@@ -4136,7 +4131,6 @@ html body main.page-shell .publication-operations-grid.publication-operations-gr
   .skip-link,
   .site-footer,
   .no-print,
-  .page-shell::before,
   .live-map,
   .live-actions,
   .live-check,

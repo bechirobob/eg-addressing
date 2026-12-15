@@ -6,7 +6,7 @@ import type { Map as LeafletMap, LeafletMouseEvent } from 'leaflet';
 
 import { useTranslation } from './i18n';
 import { keepCodes } from './keep-codes';
-import { CodeDrawing, boundsOf, createBaseMap } from './map-kit';
+import { CLOSE_UP_ZOOM, CodeDrawing, boundsOf, createBaseMap } from './map-kit';
 import { resolveBrowserApiBaseUrl } from './sessionClient';
 import {
   EXAMPLE_LOCATION_CODE,
@@ -254,16 +254,18 @@ export function PublicIssuancePanel({ initialExtract, apiBaseUrl }: PublicIssuan
     } else if (closeUp) {
       drawing.area(shown, false);
       drawing.spot(shown);
-      if (animate) map.flyTo([shown.latitude, shown.longitude], 20, { duration: 1.2 });
-      else map.setView([shown.latitude, shown.longitude], 20, { animate: false });
+      const centre: [number, number] = [shown.latitude, shown.longitude];
+      if (animate) drawing.fly(() => map.flyTo(centre, CLOSE_UP_ZOOM, { duration: 1.2 }), { centre, zoom: CLOSE_UP_ZOOM });
+      else map.setView(centre, CLOSE_UP_ZOOM, { animate: false });
     } else {
       drawing.area(shown);
       drawing.grid(shown, 10);
       drawing.band(shown, 'row');
       drawing.band(shown, 'column');
       drawing.spot(shown);
-      const bounds = boundsOf(areaOutline(shown));
-      if (animate) map.flyToBounds(bounds, { ...fitPadding, duration: 1.4 });
+      const corners = areaOutline(shown);
+      const bounds = boundsOf(corners);
+      if (animate) drawing.fly(() => map.flyToBounds(bounds, { ...fitPadding, duration: 1.4 }), drawing.framing(corners, fitPadding.paddingTopLeft, fitPadding.paddingBottomRight));
       else map.fitBounds(bounds, { ...fitPadding, animate: false });
     }
     return () => {

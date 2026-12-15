@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { EXAMPLE_LOCATION_CODE, areaOutline, decodeLocationCode, regionOutline, type DecodedLocationCode, type LatLng } from '../../lib/location-code';
 import { keepCodes } from '../keep-codes';
-import { CodeDrawing, boundsOf, createBaseMap } from '../map-kit';
+import { CLOSE_UP_ZOOM, CodeDrawing, boundsOf, createBaseMap } from '../map-kit';
 
 const EXAMPLE = decodeLocationCode(EXAMPLE_LOCATION_CODE) as DecodedLocationCode;
 
@@ -20,14 +20,16 @@ type Step = {
 /** The map's attribution strip along the bottom edge, kept clear of the drawing and its notes. */
 const ATTRIBUTION_HEIGHT = 24;
 
-function fit(map: LeafletMap, corners: LatLng[], still: boolean, padding = 32) {
-  map.flyToBounds(boundsOf(corners), {
-    paddingTopLeft: [padding, padding],
-    paddingBottomRight: [padding, padding + ATTRIBUTION_HEIGHT],
-    duration: 1.4,
-    animate: !still,
-  });
+function fit(drawing: CodeDrawing, map: LeafletMap, corners: LatLng[], still: boolean, padding = 32) {
+  const topLeft: [number, number] = [padding, padding];
+  const bottomRight: [number, number] = [padding, padding + ATTRIBUTION_HEIGHT];
+  const view = drawing.framing(corners, topLeft, bottomRight);
+  // Steps that share a view leave the map still, so it does not pulse between them.
+  if (drawing.isShowing(view)) return;
+  drawing.fly(() => map.flyToBounds(boundsOf(corners), { paddingTopLeft: topLeft, paddingBottomRight: bottomRight, duration: 1.4, animate: !still }), view);
 }
+
+const EXAMPLE_CENTRE: LatLng = [EXAMPLE.latitude, EXAMPLE.longitude];
 
 const country = [...regionOutline('BI'), ...regionOutline('RM'), ...regionOutline('AN')];
 
@@ -40,7 +42,7 @@ const STEPS: Step[] = [
       drawing.region('BI');
       drawing.region('RM');
       drawing.region('AN');
-      fit(map, country, still, 16);
+      fit(drawing, map, country, still, 16);
     },
   },
   {
@@ -50,7 +52,7 @@ const STEPS: Step[] = [
     show: (drawing, map, still) => {
       drawing.areas(EXAMPLE, 4);
       drawing.area(EXAMPLE);
-      map.flyTo([EXAMPLE.latitude, EXAMPLE.longitude], 14.25, { duration: 1.4, animate: !still });
+      drawing.fly(() => map.flyTo(EXAMPLE_CENTRE, 14, { duration: 1.4, animate: !still }), { centre: EXAMPLE_CENTRE, zoom: 14 });
     },
   },
   {
@@ -60,7 +62,7 @@ const STEPS: Step[] = [
     show: (drawing, map, still) => {
       drawing.area(EXAMPLE);
       drawing.grid(EXAMPLE, 10);
-      fit(map, areaOutline(EXAMPLE), still);
+      fit(drawing, map, areaOutline(EXAMPLE), still);
     },
   },
   {
@@ -71,7 +73,7 @@ const STEPS: Step[] = [
       drawing.area(EXAMPLE, false);
       drawing.grid(EXAMPLE, 10);
       drawing.band(EXAMPLE, 'row');
-      fit(map, areaOutline(EXAMPLE), still);
+      fit(drawing, map, areaOutline(EXAMPLE), still);
     },
   },
   {
@@ -83,7 +85,7 @@ const STEPS: Step[] = [
       drawing.grid(EXAMPLE, 10);
       drawing.band(EXAMPLE, 'row', false);
       drawing.band(EXAMPLE, 'column');
-      fit(map, areaOutline(EXAMPLE), still);
+      fit(drawing, map, areaOutline(EXAMPLE), still);
     },
   },
   {
@@ -95,7 +97,7 @@ const STEPS: Step[] = [
       drawing.band(EXAMPLE, 'row', false);
       drawing.band(EXAMPLE, 'column', false);
       drawing.spot(EXAMPLE);
-      map.flyTo([EXAMPLE.latitude, EXAMPLE.longitude], 20, { duration: 1.6, animate: !still });
+      drawing.fly(() => map.flyTo(EXAMPLE_CENTRE, CLOSE_UP_ZOOM, { duration: 1.6, animate: !still }), { centre: EXAMPLE_CENTRE, zoom: CLOSE_UP_ZOOM });
     },
   },
 ];
@@ -158,15 +160,30 @@ export function CodeStory() {
   useEffect(() => {
     const current = parts.current;
     if (!ready || !current) return;
+    const { map, drawing } = current;
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    // Every step moves the map, even onto the view it already shows, so its notes are placed once
-    // the move ends.
-    const arrange = () => current.drawing.arrangeNotes();
-    current.map.once('moveend', arrange);
-    current.drawing.clear();
-    STEPS[active].show(current.drawing, current.map, still);
+    const arrange = () => drawing.arrangeNotes();
+    // A quick scroll passes several steps in a moment; the map follows the step the reader stops
+    // on instead of starting a flight for each one.
+    const timer = window.setTimeout(() => {
+      let moved = false;
+      const started = () => {
+        moved = true;
+      };
+      map.once('movestart', started);
+      map.once('moveend', arrange);
+      drawing.clear();
+      STEPS[active].show(drawing, map, still);
+      map.off('movestart', started);
+      // A step that keeps the view places its notes at once; one that moves places them on landing.
+      if (!moved) {
+        map.off('moveend', arrange);
+        arrange();
+      }
+    }, still ? 0 : 160);
     return () => {
-      current.map.off('moveend', arrange);
+      window.clearTimeout(timer);
+      map.off('moveend', arrange);
     };
   }, [active, ready]);
 
@@ -185,8 +202,8 @@ export function CodeStory() {
             <span className={`code-part-area${active === 1 || active === 2 ? ' is-lit' : ''}`}>CNZA</span>
             <span className="code-part-dash">-</span>
             <span className="code-part-spot">
-              <span className={active === 3 || active === 5 ? 'is-lit' : undefined}>68</span>
-              <span className={active === 4 || active === 5 ? 'is-lit' : undefined}>47</span>
+              <span className={active === 3 ? 'code-part-row is-lit' : active === 5 ? 'is-lit' : undefined}>68</span>
+              <span className={active === 4 ? 'code-part-column is-lit' : active === 5 ? 'is-lit' : undefined}>47</span>
             </span>
           </p>
         </div>

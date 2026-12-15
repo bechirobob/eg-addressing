@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as LeafletMap, LeafletMouseEvent, Marker, Circle } from 'leaflet';
 
 import { decodeLocationCode, encodeLocationCode } from '../lib/location-code';
-import { CodeDrawing, MAP_COLOURS, createBaseMap } from './map-kit';
+import { CLOSE_UP_ZOOM, CodeDrawing, MAP_COLOURS, createBaseMap } from './map-kit';
 import { resolveBrowserApiBaseUrl } from './sessionClient';
 
 import { type Locale, useTranslation } from './i18n';
@@ -403,7 +403,7 @@ export function CitizenGeotagPanel({ apiBaseUrl, provinces, territories }: Citiz
           const matchedTerritory = territoryForPunto(territories, capturedLatitude, capturedLongitude);
           if (matchedTerritory) setTerritoryId(matchedTerritory);
           // Zoom 20 shows the 5 m square around the pin.
-          mapRef.current?.setView([capturedLatitude, capturedLongitude], 20);
+          mapRef.current?.setView([capturedLatitude, capturedLongitude], CLOSE_UP_ZOOM);
           setIsLocating(false);
           first = false;
         }

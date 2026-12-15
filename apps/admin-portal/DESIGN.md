@@ -20,7 +20,7 @@ The portal uses the EG Census design system:
 - hairline borders and row dividers instead of shadows;
 - small corners only: 8px for panels, 4.8px for controls, 3.2px for tags, and no fully rounded pill shapes;
 - flag-green primary buttons and outlined secondary buttons;
-- the flag's green owns the frame: a green, white and red band across the top of every page, green links and active navigation, and a deep green (`--green-ink`) hero and footer;
+- green links and active navigation on a white frame, with no decorative flag band across the top of the page;
 - colour that carries meaning: green for done or approved, water blue for waiting, in progress and notices, route red for problems, slate for neutral detail;
 - tables or row lists for records and queues;
 - practical forms with visible labels;
@@ -53,24 +53,28 @@ Do not introduce a second visual token system for a new module unless this file 
 
 ## Address codes
 
-Wherever a location code is shown large, its parts keep fixed colours: the region in green (`--green`), the area in slate (`--slate`), the spot in water blue (`--water`), and muted dashes. The homepage explains the three parts in the same colours, and marks drawn on photos use the spot colour, because a mark stands for one 5 m spot.
+Wherever a location code is shown large, its parts keep fixed colours: the region in green (`--green`), the area in flag red (`--route`), the spot in water blue (`--water`), and grey dashes (`--ink-3`). Code parts are never faded or tinted pale. Where the homepage story reads the spot's two halves one at a time, the row digits take navy (`--slate-dark`) and the column digits teal (`--teal-ink`), the colours of their bands on the map. The homepage explains the parts in the same colours, and marks drawn on photos use the spot colour, because a mark stands for one 5 m spot.
 
 ## Homepage
 
-- The hero is the service itself: a live map of the national grid beside the address code field. On load it plays a short tour of the example code `BI-CNZA-6847`, flying from its region to its 500 m area to its 5 m square, with a note on each part. Visitors can type a code, tap the map for the square under their finger, or follow their phone's location, and the readout asks the public register whether that square has a published address.
+- The hero is the service itself: the address code field and the readout on white, beside a live map of the national grid. On load it plays a short tour of the example code `BI-CNZA-6847`, flying from its region to its 500 m area to its 5 m square, with a note on each part. Visitors can type a code, tap the map for the square under their finger, or follow their phone's location, and the readout asks the public register whether that square has a published address.
 - A "How it works" link in the hero leads to the code story further down the page.
 - Below the hero, in order: why the country needs codes (named streets against all streets, from the OpenStreetMap figures in the research notes), how a code is read (a map that stays in view while six steps scroll past, each lighting its part of the code), the neighbours scene (three gates, each with its own code), how a location becomes official (annotated photos of capture and review), and the public services.
 - The homepage has no staff sign-in link; staff open `/login` directly.
 - The footer is white: a skyline of squares that rises into view, the coat of arms over the national motto in the flag's colours (Unidad green, Paz blue, Justicia red), the public services and sources, the company signature, and the service's name set across the full content width at the very bottom.
-- Text on the deep green hero keeps at least 4.5:1 contrast, apart from the tour's dimmed notes for parts it has not reached yet; the code part colours have lighter variants for that background.
+- In the readout, parts the tour has not reached keep their key colour; only their sentence steps back to grey.
 
 ## Maps
 
 - Every map uses `createBaseMap` and `CodeDrawing` from `components/map-kit.ts`, so the homepage, the code story, register a location and check a code draw codes the same way.
-- Tiles are OpenStreetMap at reduced saturation, so the code's own colours lead. The attribution keeps a plain Leaflet prefix.
+- Tiles are OpenStreetMap at reduced saturation, so the code's own colours lead, loaded from `tile.openstreetmap.org` as its tile policy asks and cached by the browser from the server's headers. The attribution keeps a plain Leaflet prefix.
+- Zoom stops at 19 (`CLOSE_UP_ZOOM`), the deepest level OpenStreetMap draws, and snaps to whole and half levels. A half level shows the next level's tiles shrunk, which stays sharp; deeper or quarter levels would show tiles enlarged and blurred. A 5 m square is about 17 px across at zoom 19.
+- Each layer of a code has its own colour, drawn the same on every map: the region green and dashed, the 500 m area red and unfilled, the row band navy, the column band teal, the 5 m square water blue, and the 5 m grid lines neutral grey.
 - A page scroll never zooms a map; the zoom buttons and pinch do. Maps go no wider than zoom 5, which still fits all three grids on a phone.
 - Each drawn part carries a short note in its own colour: the region's grid, the 500 m area, the row and column the digits count, and the 5 m square. After every move `arrangeNotes` places each note in its first spot that stays inside the map and clear of the square, the map's controls and the notes placed before it, the square's note first. The area's and the region's notes hide when no spot is clear, because the code beside the map still names them.
-- The dense 5 m grid is drawn only after a flight lands; Leaflet scales vector layers while it zooms.
+- Every flight goes through `CodeDrawing.fly`: the drawing and its notes are hidden while the map flies and fade in once it lands, because Leaflet stretches vector layers mid-flight instead of redrawing them. As a flight starts, the tiles of its landing view are requested, and nothing beyond it: the tile policy allows short look-ahead and forbids prefetching.
+- The code story moves its map only for the step the reader stops on, and leaves it still between steps that share a view.
+- The dense 5 m grid is drawn only after a flight lands.
 
 ## Locator pages
 

@@ -15,8 +15,19 @@ import {
 
 export type LeafletModule = typeof import('leaflet');
 
-// The code's part colours, as in globals.css: region green, area slate, spot water blue.
-export const MAP_COLOURS = { region: '#1f7a3e', area: '#557391', spot: '#0073ce' } as const;
+// Each layer of a code has its own colour, as in globals.css: the region green, the 500 m area red,
+// the row navy, the column teal and the 5 m square water blue. Grid lines stay neutral grey.
+export const MAP_COLOURS = { region: '#1f7a3e', area: '#e32118', row: '#2a4258', column: '#12b5a6', spot: '#0073ce', grid: '#3f3f3f' } as const;
+
+/**
+ * The deepest zoom OpenStreetMap draws its tiles at. The maps stop here: past it Leaflet can only
+ * enlarge the last tiles, which turns the street map soft and blocky. A 5 m square is about 17 px
+ * across at this zoom.
+ */
+export const CLOSE_UP_ZOOM = 19;
+
+const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const TILE_SIZE = 256;
 
 /** Malabo, around the homepage's example code BI-CNZA-6847. */
 export const MALABO: LatLng = [3.7531, 8.7813];
@@ -25,11 +36,13 @@ export function createBaseMap(L: LeafletModule, element: HTMLElement, options: {
   const map = L.map(element, {
     zoomControl: false,
     attributionControl: true,
-    zoomSnap: 0.25,
-    zoomDelta: 0.5,
+    // Whole and half zoom levels only. Leaflet draws a half level with the next level's tiles
+    // shrunk, which stays sharp; quarter levels would show tiles enlarged, which blurs them.
+    zoomSnap: 0.5,
+    zoomDelta: 1,
     // Zoom 5 still fits all three grids on a phone-sized map and goes no wider than the Gulf of Guinea.
     minZoom: 5,
-    maxZoom: 21,
+    maxZoom: CLOSE_UP_ZOOM,
     // A page scroll must never turn into a map zoom; the buttons and pinch still zoom.
     scrollWheelZoom: false,
     dragging: options.interactive,
@@ -39,11 +52,11 @@ export function createBaseMap(L: LeafletModule, element: HTMLElement, options: {
     keyboard: options.interactive,
   }).setView(MALABO, 13);
   if (options.interactive) L.control.zoom({ position: 'bottomright' }).addTo(map);
-  // OpenStreetMap draws to zoom 19; past that Leaflet enlarges the last tiles so a 5 m square
-  // still fills a good part of the screen.
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxNativeZoom: 19,
-    maxZoom: 21,
+  // The tile address the OpenStreetMap tile policy asks for; the browser caches tiles by the
+  // server's headers. A ring of tiles beyond the edge stays loaded for short pans.
+  L.tileLayer(TILE_URL, {
+    maxZoom: CLOSE_UP_ZOOM,
+    keepBuffer: 4,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
@@ -51,7 +64,7 @@ export function createBaseMap(L: LeafletModule, element: HTMLElement, options: {
 }
 
 type NoteDirection = 'top' | 'right' | 'left' | 'bottom';
-type NoteKind = 'region' | 'area' | 'spot' | 'band';
+type NoteKind = 'region' | 'area' | 'row' | 'column' | 'spot';
 
 /** One place a note may sit: the point it points at and the side of that point it sits on. */
 interface NoteSpot {
@@ -68,7 +81,7 @@ interface DrawnNote {
 const NOTE_OFFSETS: Record<NoteDirection, [number, number]> = { right: [10, 0], left: [-10, 0], bottom: [0, 14], top: [0, -14] };
 
 /** The square's note is placed first, then the bands', then the area's and the region's. */
-const NOTE_PRIORITY: Record<NoteKind, number> = { spot: 0, band: 1, area: 2, region: 3 };
+const NOTE_PRIORITY: Record<NoteKind, number> = { spot: 0, row: 1, column: 1, area: 2, region: 3 };
 
 /** Space kept between a note and the map's edge. */
 const NOTE_MARGIN = 4;
@@ -85,6 +98,34 @@ function between(from: LatLng, to: LatLng, share = 0.5): LatLng {
 
 function overlaps(a: DOMRect, b: DOMRect): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+}
+
+/** A map view: the centre and the zoom. */
+export interface MapView {
+  centre: LatLng;
+  zoom: number;
+}
+
+/**
+ * Asks the browser for the tiles of the view a flight is about to land on, so they are in its
+ * cache when the map arrives. Only that one view: the tile policy allows short look-ahead and
+ * forbids fetching anything a visitor is not about to see.
+ */
+function lookAhead(map: LeafletMap, view: MapView) {
+  const zoom = Math.round(Math.min(view.zoom, CLOSE_UP_ZOOM));
+  const size = map.getSize();
+  const centre = map.project(view.centre, zoom);
+  const scale = 2 ** (zoom - view.zoom);
+  const half = { x: (size.x / 2) * scale, y: (size.y / 2) * scale };
+  const last = 2 ** zoom - 1;
+  const first = { x: Math.max(0, Math.floor((centre.x - half.x) / TILE_SIZE)), y: Math.max(0, Math.floor((centre.y - half.y) / TILE_SIZE)) };
+  const end = { x: Math.min(last, Math.floor((centre.x + half.x) / TILE_SIZE)), y: Math.min(last, Math.floor((centre.y + half.y) / TILE_SIZE)) };
+  for (let x = first.x; x <= end.x; x++) {
+    for (let y = first.y; y <= end.y; y++) {
+      const image = new Image();
+      image.src = TILE_URL.replace('{z}', String(zoom)).replace('{x}', String(x)).replace('{y}', String(y));
+    }
+  }
 }
 
 export function boundsOf(corners: LatLng[]): [LatLng, LatLng] {
@@ -104,12 +145,57 @@ export class CodeDrawing {
   private readonly group: LayerGroup;
   private notes: DrawnNote[] = [];
   private square: LatLng[] | null = null;
+  private landing: (() => void) | null = null;
 
   constructor(
     private readonly L: LeafletModule,
     private readonly map: LeafletMap,
   ) {
     this.group = L.layerGroup().addTo(map);
+  }
+
+  /**
+   * Flies the map with the drawing and its notes hidden, and shows them again once the map lands.
+   * Leaflet does not redraw vector layers during a flight: it stretches the last drawing, so lines
+   * swell mid-flight and lines added mid-flight come out at the wrong scale, then snap into place
+   * when the map settles. The tiles for the landing view are asked for as the flight starts.
+   */
+  fly(move: () => void, landing?: MapView) {
+    this.landing?.();
+    const container = this.map.getContainer();
+    const land = () => {
+      window.clearTimeout(timer);
+      this.map.off('moveend', land);
+      container.classList.remove('is-flying');
+      if (this.landing === land) this.landing = null;
+    };
+    // A flight that never reports its end still shows the drawing again.
+    const timer = window.setTimeout(land, 4000);
+    this.landing = land;
+    container.classList.add('is-flying');
+    this.map.on('moveend', land);
+    if (landing) lookAhead(this.map, landing);
+    move();
+  }
+
+  /** The view fitBounds and flyToBounds would choose for these corners with this padding. */
+  framing(corners: LatLng[], topLeft: [number, number], bottomRight: [number, number]): MapView {
+    const { map } = this;
+    const [southWest, northEast] = boundsOf(corners);
+    const padding = this.L.point(topLeft[0] + bottomRight[0], topLeft[1] + bottomRight[1]);
+    const zoom = Math.min(map.getBoundsZoom([southWest, northEast], false, padding), map.getMaxZoom());
+    const south = map.project(southWest, zoom);
+    const north = map.project(northEast, zoom);
+    const offset = this.L.point((bottomRight[0] - topLeft[0]) / 2, (bottomRight[1] - topLeft[1]) / 2);
+    const centre = map.unproject(south.add(north).divideBy(2).add(offset), zoom);
+    return { centre: [centre.lat, centre.lng], zoom };
+  }
+
+  /** True when the map already shows this view, to the pixel. */
+  isShowing(view: MapView) {
+    const { map } = this;
+    if (Math.abs(map.getZoom() - view.zoom) > 0.001) return false;
+    return map.project(map.getCenter(), view.zoom).distanceTo(map.project(view.centre, view.zoom)) < 1;
   }
 
   clear() {
@@ -141,7 +227,8 @@ export class CodeDrawing {
 
   area(decoded: DecodedLocationCode, label = true) {
     const corners = areaOutline(decoded);
-    this.L.polygon(corners, { color: MAP_COLOURS.area, weight: 2.5, fillColor: MAP_COLOURS.area, fillOpacity: 0.06, interactive: false }).addTo(this.group);
+    // Outline only: a red tint across a whole 500 m area would wash the street map pink.
+    this.L.polygon(corners, { color: MAP_COLOURS.area, weight: 2.5, fill: false, interactive: false }).addTo(this.group);
     if (!label) return;
     const [southWest, southEast, northEast, northWest] = corners;
     this.addNote('area', `<b>${decoded.area}</b> 500 m area`, [
@@ -159,7 +246,7 @@ export class CodeDrawing {
   /** The 5 m grid inside the area, every `step` squares. */
   grid(decoded: DecodedLocationCode, step: number) {
     for (const line of spotGridLines(decoded, step)) {
-      this.L.polyline(line, { color: MAP_COLOURS.area, weight: 1, opacity: step === 1 ? 0.3 : 0.45, interactive: false }).addTo(this.group);
+      this.L.polyline(line, { color: MAP_COLOURS.grid, weight: 1, opacity: step === 1 ? 0.3 : 0.4, interactive: false }).addTo(this.group);
     }
   }
 
@@ -173,7 +260,7 @@ export class CodeDrawing {
   band(decoded: DecodedLocationCode, which: 'row' | 'column', label = true) {
     const corners = spotBand(decoded, which);
     // A thin edge keeps the band visible when it is only a few pixels wide.
-    this.L.polygon(corners, { color: MAP_COLOURS.spot, weight: 1, opacity: 0.85, fillColor: MAP_COLOURS.spot, fillOpacity: 0.22, interactive: false }).addTo(this.group);
+    this.L.polygon(corners, { color: MAP_COLOURS[which], weight: 1, opacity: 1, fillColor: MAP_COLOURS[which], fillOpacity: 0.5, interactive: false }).addTo(this.group);
     if (!label) return;
     const [southWest, southEast, northEast, northWest] = corners;
     // Each note stays on its own band, inside the area. Spots are tried from the end of the band
@@ -187,7 +274,7 @@ export class CodeDrawing {
       for (const share of [0.92, 0.08, 0.7, 0.3]) {
         for (const direction of sides) spots.push({ at: between(south, north, share), direction });
       }
-      this.addNote('band', `Column <b>${decoded.spot.slice(2)}</b> from the west`, spots);
+      this.addNote('column', `Column <b>${decoded.spot.slice(2)}</b> from the west`, spots);
       return;
     }
     const west = between(southWest, northWest);
@@ -197,7 +284,7 @@ export class CodeDrawing {
     for (const share of shares) {
       for (const direction of ['top', 'bottom'] as NoteDirection[]) spots.push({ at: between(west, east, share), direction });
     }
-    this.addNote('band', `Row <b>${decoded.spot.slice(0, 2)}</b> from the south`, spots);
+    this.addNote('row', `Row <b>${decoded.spot.slice(0, 2)}</b> from the south`, spots);
   }
 
   spot(decoded: DecodedLocationCode, label = true) {

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import { EXAMPLE_LOCATION_CODE, REGION_NAMES, areaOutline, decodeLocationCode, encodeLocationCode, regionOutline, type DecodedLocationCode } from '../../lib/location-code';
 import { keepCodes } from '../keep-codes';
-import { CodeDrawing, MAP_COLOURS, boundsOf, createBaseMap, type LeafletModule } from '../map-kit';
+import { CLOSE_UP_ZOOM, CodeDrawing, MAP_COLOURS, boundsOf, createBaseMap, type LeafletModule } from '../map-kit';
 
 const EXAMPLE = EXAMPLE_LOCATION_CODE;
 const SPOT_AREA_M2 = 25;
@@ -102,14 +102,14 @@ export function LiveCodeMap({ apiBaseUrl }: { apiBaseUrl: string }) {
       setStage('status');
       if (origin === 'tap' && map.getZoom() < 18) {
         drawing.grid(decoded, 10);
-        void settle(map, () => map.flyTo(centre, 19, { duration: 0.9 })).then(() => {
+        void settle(map, () => drawing.fly(() => map.flyTo(centre, CLOSE_UP_ZOOM, { duration: 0.9 }), { centre, zoom: CLOSE_UP_ZOOM })).then(() => {
           if (!live()) return;
           drawing.grid(decoded, 1);
           drawing.arrangeNotes();
         });
         return;
       }
-      if (origin === 'typed' || origin === 'tour') map.setView(centre, 20, { animate: false });
+      if (origin === 'typed' || origin === 'tour') map.setView(centre, CLOSE_UP_ZOOM, { animate: false });
       drawing.grid(decoded, 1);
       drawing.arrangeNotes();
       return;
@@ -119,7 +119,8 @@ export function LiveCodeMap({ apiBaseUrl }: { apiBaseUrl: string }) {
     setStage('region');
     drawing.clear();
     drawing.region(decoded.region);
-    await settle(map, () => map.flyToBounds(boundsOf(regionOutline(decoded.region)), { padding: [24, 24], duration: tour ? 1.4 : 0.9 }));
+    const regionCorners = regionOutline(decoded.region);
+    await settle(map, () => drawing.fly(() => map.flyToBounds(boundsOf(regionCorners), { padding: [24, 24], duration: tour ? 1.4 : 0.9 }), drawing.framing(regionCorners, [24, 24], [24, 24])));
     if (!live()) return;
     drawing.arrangeNotes();
     await sleep(tour ? 1500 : 500);
@@ -130,7 +131,8 @@ export function LiveCodeMap({ apiBaseUrl }: { apiBaseUrl: string }) {
     drawing.region(decoded.region, false);
     drawing.area(decoded);
     drawing.grid(decoded, 10);
-    await settle(map, () => map.flyToBounds(boundsOf(areaOutline(decoded)), { padding: [36, 36], duration: tour ? 1.8 : 1.2 }));
+    const areaCorners = areaOutline(decoded);
+    await settle(map, () => drawing.fly(() => map.flyToBounds(boundsOf(areaCorners), { padding: [36, 36], duration: tour ? 1.8 : 1.2 }), drawing.framing(areaCorners, [36, 36], [36, 36])));
     if (!live()) return;
     drawing.arrangeNotes();
     await sleep(tour ? 1700 : 500);
@@ -141,7 +143,7 @@ export function LiveCodeMap({ apiBaseUrl }: { apiBaseUrl: string }) {
     drawing.area(decoded, false);
     drawing.grid(decoded, 10);
     drawing.spot(decoded);
-    await settle(map, () => map.flyTo(centre, 20, { duration: tour ? 1.8 : 1.2 }));
+    await settle(map, () => drawing.fly(() => map.flyTo(centre, CLOSE_UP_ZOOM, { duration: tour ? 1.8 : 1.2 }), { centre, zoom: CLOSE_UP_ZOOM }));
     if (!live()) return;
     // The 5 m grid waits for the landing: drawn earlier, the zoom animation stretches its lines.
     drawing.grid(decoded, 1);
