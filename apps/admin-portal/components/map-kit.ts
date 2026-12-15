@@ -32,6 +32,25 @@ const TILE_SIZE = 256;
 /** Malabo, around the homepage's example code BI-CNZA-6847. */
 export const MALABO: LatLng = [3.7531, 8.7813];
 
+/**
+ * Moves the map's box back by less than a device pixel so it starts on a whole one. Leaflet lays
+ * its tiles on whole pixels inside the box; when the box itself starts part-way through a pixel, as
+ * a centred page often puts it, the browser blends every tile edge with the background and a faint
+ * line runs along each one. Moving back, never forward, keeps a map at the page edge inside it.
+ */
+function alignToPixels(element: HTMLElement) {
+  const box = element.getBoundingClientRect();
+  // Where the box would be without the shift already applied.
+  const left = box.left - (parseFloat(element.style.left) || 0);
+  const top = box.top - (parseFloat(element.style.top) || 0);
+  const ratio = window.devicePixelRatio || 1;
+  const back = (value: number) => `${Math.floor(value * ratio + 0.001) / ratio - value}px`;
+  const x = back(left);
+  const y = back(top);
+  if (element.style.left !== x) element.style.left = x;
+  if (element.style.top !== y) element.style.top = y;
+}
+
 export function createBaseMap(L: LeafletModule, element: HTMLElement, options: { interactive: boolean }): LeafletMap {
   const map = L.map(element, {
     zoomControl: false,
@@ -60,6 +79,31 @@ export function createBaseMap(L: LeafletModule, element: HTMLElement, options: {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
   map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  // The box can land part-way through a pixel whenever the window or the page around it changes,
+  // and a sticky map moves on and off the pixel grid as the page scrolls.
+  const align = () => alignToPixels(element);
+  let frame = 0;
+  const alignSoon = () => {
+    if (!frame) {
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        align();
+      });
+    }
+  };
+  align();
+  // Content above the map that loads late (pictures, fonts) moves it without a scroll.
+  const page = new ResizeObserver(alignSoon);
+  page.observe(document.documentElement);
+  window.addEventListener('resize', alignSoon);
+  window.addEventListener('scroll', alignSoon, { passive: true });
+  map.on('resize moveend', align);
+  map.on('unload', () => {
+    page.disconnect();
+    window.cancelAnimationFrame(frame);
+    window.removeEventListener('resize', alignSoon);
+    window.removeEventListener('scroll', alignSoon);
+  });
   return map;
 }
 
