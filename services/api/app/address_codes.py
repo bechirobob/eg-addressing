@@ -6,9 +6,12 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from app import location_code
+
 CROCKFORD32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
 COUNTRY_PREFIX = 'EG'
 ADDRESS_CODE_SCHEMA = 'N1'
+SHORT_CODE_SCHEMA = 'LOC1'
 CELL_SIZE_METERS = 5.0
 CELL_SIZE_DEGREES = CELL_SIZE_METERS / 111_320.0
 LAT_CELLS = int(math.ceil(180.0 / CELL_SIZE_DEGREES))
@@ -113,17 +116,24 @@ def _cell_center(cell: int, origin: float) -> float:
 
 
 def generate_national_address_code(latitude: float, longitude: float, province_code: str | None) -> str:
-    """Generate a deterministic national address code from WGS84 coordinates.
+    """Generate the public address code for a WGS84 point.
 
-    Format: EG-{province}-N1-{lat-cell}{lon-cell}-{checksum}
+    Inside the national grids this is the short location code, for example
+    BI-CNZA-6847. Points outside every grid fall back to the long N1 form,
+    which stays readable for records that already hold it:
+
+    EG-{province}-N1-{lat-cell}{lon-cell}-{checksum}
 
     N1 means national schema version 1. The coordinate cells are encoded with
     Crockford Base32 at roughly 5m precision. The checksum detects common typos
     and makes the code safer for signage, call-center use, and printed forms.
     """
-    province = _normalize_province_code(province_code)
     lat_cell = _cell_for_latitude(float(latitude))
     lon_cell = _cell_for_longitude(float(longitude))
+    short_code = location_code.encode(float(latitude), float(longitude))
+    if short_code:
+        return short_code
+    province = _normalize_province_code(province_code)
     lat_token = _base32_encode(lat_cell, 5)
     lon_token = _base32_encode(lon_cell, 5)
     body = f'{COUNTRY_PREFIX}-{province}-{ADDRESS_CODE_SCHEMA}-{lat_token}{lon_token}'
@@ -157,7 +167,23 @@ def decode_national_address_code(code: str) -> AddressCodeParts:
     )
 
 
+def _short_code_as_dict(decoded: location_code.DecodedLocationCode) -> dict[str, Any]:
+    details = decoded.as_dict()
+    return {
+        **details,
+        'country': COUNTRY_PREFIX,
+        'province_code': None,
+        'schema': SHORT_CODE_SCHEMA,
+        'cell_size_meters': CELL_SIZE_METERS,
+        'is_valid': True,
+        'human_readable': decoded.code,
+    }
+
+
 def validate_national_address_code(code: str) -> dict[str, Any]:
+    short = location_code.decode(code)
+    if short:
+        return _short_code_as_dict(short)
     try:
         decoded = decode_national_address_code(code)
         return decoded.as_dict()
@@ -173,6 +199,16 @@ def validate_national_address_code(code: str) -> dict[str, Any]:
 def coordinate_grid_cell(latitude: float, longitude: float, province_code: str | None) -> dict[str, Any]:
     """Return the national grid cell metadata for a WGS84 coordinate without implying final address publication."""
     code = generate_national_address_code(latitude, longitude, province_code)
+    short = location_code.decode(code)
+    if short:
+        details = short.as_dict()
+        return {
+            'grid_code': short.code,
+            'latitude_cell': None,
+            'longitude_cell': None,
+            'cell_size_meters': CELL_SIZE_METERS,
+            'bbox': details['bbox'],
+        }
     decoded = decode_national_address_code(code).as_dict()
     return {
         'grid_code': code,

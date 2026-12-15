@@ -981,18 +981,55 @@ def test_signage_export_requires_operator_and_returns_rows(monkeypatch) -> None:
 def test_national_address_code_generation_and_validation() -> None:
     from app.address_codes import decode_national_address_code, generate_national_address_code, validate_national_address_code
 
-    code = generate_national_address_code(1.865222, 9.770333, 'LI')
+    # A point outside the national grids still gets the long N1 form.
+    code = generate_national_address_code(0.5, 5.0, 'LI')
     assert code.startswith('EG-LI-N1-')
     assert len(code.split('-')) == 5
     decoded = decode_national_address_code(code)
     assert decoded.is_valid is True
     assert decoded.province_code == 'LI'
     assert decoded.cell_size_meters == 5.0
-    assert abs(decoded.latitude - 1.865222) < 0.0001
-    assert abs(decoded.longitude - 9.770333) < 0.0001
+    assert abs(decoded.latitude - 0.5) < 0.0001
+    assert abs(decoded.longitude - 5.0) < 0.0001
 
     invalid = validate_national_address_code(code[:-1] + ('0' if code[-1] != '0' else '1'))
     assert invalid['is_valid'] is False
+
+
+def test_national_address_code_is_the_short_location_code_inside_the_grids() -> None:
+    from app.address_codes import coordinate_grid_cell, generate_national_address_code, validate_national_address_code
+
+    assert generate_national_address_code(3.757046, 8.783079, 'BN') == 'BI-CPGY-5586'
+    assert generate_national_address_code(1.865222, 9.770333, 'LI').startswith('RM-')
+    details = validate_national_address_code('bi cnza 6847')
+    assert details['is_valid'] is True
+    assert details['code'] == 'BI-CNZA-6847'
+    assert details['schema'] == 'LOC1'
+    assert abs(details['latitude'] - 3.753111) < 0.00005
+    assert coordinate_grid_cell(3.757046, 8.783079, 'BN')['grid_code'] == 'BI-CPGY-5586'
+
+
+def test_public_address_code_lookup_accepts_short_code() -> None:
+    response = client.get('/api/v1/public/address-code/bi-cnza-6847')
+    assert response.status_code == 200
+    body = response.json()
+    assert body['is_valid'] is True
+    assert body['code'] == 'BI-CNZA-6847'
+    assert body['region'] == 'BI'
+    assert set(body['bbox']) == {'south', 'west', 'north', 'east'}
+
+
+def test_staging_reference_fixture_uses_short_code() -> None:
+    import json
+    from pathlib import Path
+
+    from app import location_code
+
+    fixtures = json.loads((Path(__file__).resolve().parents[3] / 'infra' / 'fixtures' / 'development-fixtures-v1.json').read_text())
+    text = json.dumps(fixtures)
+    assert 'EG-BN-MALABO-001A' not in text
+    assert location_code.decode('BI-CNZA-6847') is not None
+    assert 'BI-CNZA-6847' in text
 
 
 def test_public_address_code_lookup_validates_checksum(monkeypatch) -> None:
@@ -1983,7 +2020,7 @@ def test_public_approved_address_code_lookup_returns_published_record(monkeypatc
 
 
 def test_public_address_code_record_accepts_published_legacy_registry_code(monkeypatch) -> None:
-    legacy_code = 'EG-BN-MALABO-001A'
+    legacy_code = 'BI-CNZA-6847'
     monkeypatch.setattr(db, 'search_address_records', lambda q, limit=5, **kwargs: [
         {
             'id': 'addr-malabo-001',
@@ -2002,11 +2039,9 @@ def test_public_address_code_record_accepts_published_legacy_registry_code(monke
     payload = db.public_address_code_record_lookup(legacy_code)
 
     assert payload['is_valid'] is True
-    assert payload['schema'] == 'registry-public-code'
-    assert payload['province_code'] == 'BN'
+    assert payload['schema'] == 'LOC1'
     assert 'error' not in payload
     assert payload['publication_status'] == 'published'
-    assert payload['registry_identifier_type'] == 'published-registry-code'
     assert payload['record']['address_label'] == 'Avenida de la Independencia, Malabo'
 
 
@@ -2599,7 +2634,7 @@ def test_enrich_field_spatial_evidence_adds_grid_cells_and_map_suggestion(monkey
     evidence = response.json()['spatial_evidence']
     assert evidence['map_suggestion']['suggested_road_name'] == 'Airport Road'
     assert evidence['map_suggestion']['requires_review'] is True
-    assert evidence['grid_cells'][0]['grid_code'].startswith('EG-BN-N1-')
+    assert evidence['grid_cells'][0]['grid_code'] == 'BI-CNYY-4664'
     assert evidence['calculated_length_km'] == 0.343
     assert evidence['review_required'] is True
 

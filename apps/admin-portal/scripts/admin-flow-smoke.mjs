@@ -1,6 +1,9 @@
 const apiBaseUrl = process.env.SMOKE_API_BASE_URL ?? 'http://127.0.0.1:8100';
 const smokeAdminUsername = process.env.SMOKE_ADMIN_USERNAME ?? 'admin';
 const smokeAdminPassword = process.env.SMOKE_ADMIN_PASSWORD;
+// The published reference record in infra/fixtures/development-fixtures-v1.json. Set this to check
+// an environment loaded with an older reference record.
+const referenceCode = process.env.SMOKE_REFERENCE_CODE ?? 'BI-CNZA-6847';
 
 if (!smokeAdminPassword) {
   throw new Error('SMOKE_ADMIN_PASSWORD is required for admin smoke tests');
@@ -72,7 +75,7 @@ const me = await jsonFetch('/api/v1/auth/me', { headers: sessionHeaders });
 assert(me.response.ok, `auth/me failed: ${me.response.status}`);
 assert(me.data?.user?.role === 'admin', 'admin login did not resolve an admin session');
 
-const issuance = await jsonFetch('/api/v1/public/issuance/EG-BN-MALABO-001A');
+const issuance = await jsonFetch(`/api/v1/public/issuance/${encodeURIComponent(referenceCode)}`);
 assert(issuance.response.ok, `public issuance lookup failed: ${issuance.response.status}`);
 assert(issuance.data?.extract_status === 'staging-reference', 'public issuance must remain a staging reference in controlled demo mode');
 assert(issuance.data?.issuing_authority?.includes('Not an official production record'), 'public issuance must not imply official production authority');
@@ -81,8 +84,8 @@ const correction = await jsonFetch('/api/v1/public/corrections', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
-    query: 'EG-BN-MALABO-001A',
-    public_code: 'EG-BN-MALABO-001A',
+    query: referenceCode,
+    public_code: referenceCode,
     correction_type: 'record-update',
     reason: 'smoke-test-review',
     note: 'Automated smoke correction report for public correction flow.',

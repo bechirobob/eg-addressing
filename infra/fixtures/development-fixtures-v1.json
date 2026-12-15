@@ -19,7 +19,7 @@
       {"id": "building-malabo-reference", "label": "Malabo Reference Building", "territory_id": "territory-malabo-urban-core", "road_id": "road-malabo-reference", "status": "validated", "usage": "civic"}
     ],
     "addresses": [
-      {"id": "address-malabo-reference", "formatted": "EG-BN-MALABO-001A", "territory_id": "territory-malabo-urban-core", "road_id": "road-malabo-reference", "building_id": "building-malabo-reference", "province_code": "BN", "public_code": "EG-BN-MALABO-001A", "issuance_method": "controlled-smoke-fixture", "source": "staging-reference-record", "verification_status": "controlled-staging-reference", "status": "registry-ready", "publication_state": "published"}
+      {"id": "address-malabo-reference", "formatted": "BI-CNZA-6847", "territory_id": "territory-malabo-urban-core", "road_id": "road-malabo-reference", "building_id": "building-malabo-reference", "province_code": "BN", "public_code": "BI-CNZA-6847", "issuance_method": "controlled-smoke-fixture", "source": "staging-reference-record", "verification_status": "controlled-staging-reference", "status": "registry-ready", "publication_state": "published"}
     ],
     "field_assignments": [
       {"assignment_id": "field-malabo-001", "territory_id": "territory-malabo-urban-core", "territory": "Malabo Urban Core", "task": "Controlled smoke verification", "team": "Smoke Team", "priority": "high"}
