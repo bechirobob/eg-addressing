@@ -48,7 +48,7 @@ export default async function CitizenGeotagPage() {
       apiBaseUrl={publicApiBaseUrl}
       eyebrow="Location registration"
       eyebrowKey="geotagEyebrow"
-      title="Register a Location"
+      title="Register a location"
       titleKey="geotagTitle"
       subtitle="Use GPS to capture the property point, confirm the pin, and send the location for official review."
       subtitleKey="geotagSubtitle"

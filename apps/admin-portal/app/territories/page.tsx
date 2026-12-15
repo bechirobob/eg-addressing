@@ -45,7 +45,7 @@ export default async function TerritoriesPage() {
       apiBaseUrl={publicApiBaseUrl}
       eyebrow="Territory administration"
       eyebrowKey="territoryEyebrow"
-      title="Territory Registry Management"
+      title="Territory registry management"
       titleKey="territoryTitle"
       subtitle="Administrative control surface for maintaining territory records in the national addressing registry."
       subtitleKey="territorySubtitle"

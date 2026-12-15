@@ -10,7 +10,7 @@ export default function TrackingPage() {
       apiBaseUrl={publicApiBaseUrl}
       eyebrow="Citizen tracking"
       eyebrowKey="trackEyebrow"
-      title="Track a Location Request"
+      title="Track a location request"
       titleKey="trackTitle"
       subtitle="Check the public-safe status of a submitted location request without exposing private identity details."
       subtitleKey="trackSubtitle"

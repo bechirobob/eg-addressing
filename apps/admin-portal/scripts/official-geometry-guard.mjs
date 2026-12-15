@@ -33,8 +33,8 @@ for (const original of radiusValues) {
 assert(css.includes('--radius-xl:'), 'Radius XL token must exist');
 assert(css.includes('--radius-lg:'), 'Radius LG token must exist');
 assert(css.includes('--radius-md:'), 'Radius MD token must exist');
-assert(tokenValue('--radius-card') === '12px', 'Visual guide card radius token must stay at 12px');
-assert(tokenValue('--radius-control') === '8px', 'Visual guide control radius token must stay at 8px');
+assert(tokenValue('--radius-card') === '8px', 'Card radius token must stay at 8px');
+assert(tokenValue('--radius-control') === '4.8px', 'Control radius token must stay at 4.8px');
 const egShadow = (css.match(/--eg-shadow:\s*([^;]+);/)?.[1]?.trim() ?? 'none').replace(/\s*!important$/, '');
 const govShadow = (tokenValue('--gov-shadow') ?? 'none').replace(/\s*!important$/, '');
 const boxShadowValues = [...css.matchAll(/box-shadow:\s*([^;]+);/g)].map((match) =>
@@ -51,7 +51,7 @@ assert(!/transform:\s*translate/i.test(css), 'Official UI must not use button/ca
 assert(!/transition:\s*(?!none\s*!important;)/.test(css.replace(/transition:\s+none/g, 'transition:none')), 'Official UI must not rely on animated interaction styling');
 const bodyBlocks = [...css.matchAll(/(?:^|\n)(?:html,\s*\n)?body\s*\{[\s\S]*?\}/g)].map((match) => match[0]);
 assert(bodyBlocks.some((block) => block.includes('background-image: none !important')), 'Visual guide requires no decorative grid background on body');
-assert(css.includes('--page-bg: #f7f4ec'), 'Visual guide page background token must exist');
-assert(css.includes('--surface: #fffef9'), 'Visual guide surface token must exist');
+assert(css.includes('--page-bg: #ffffff'), 'Page background token must be the white census canvas');
+assert(css.includes('--surface: #ffffff'), 'Surface token must be white');
 assert(!/linear-gradient\(135deg/.test(css), 'Official UI must not use diagonal SaaS background gradients');
 console.log('official-geometry-guard passed');

@@ -68,7 +68,7 @@ export default async function IssuePage({ searchParams }: IssuePageProps) {
       apiBaseUrl={publicApiBaseUrl}
       eyebrow="Public address service"
       eyebrowKey="publicAddressService"
-      title="Check Address Code"
+      title="Check address code"
       titleKey="issueTitle"
       subtitle="Check whether an address code is published, valid, or still waiting for official approval, then report a correction if the registry details need review."
       subtitleKey="issueSubtitle"

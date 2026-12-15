@@ -7,7 +7,7 @@ export default function RecordsPage() {
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8100';
   return (
     <SiteChrome
-      title="Address Case Files"
+      title="Address case files"
       titleKey="recordsTitle"
       subtitle="Search official government address records as structured case files with evidence, routing, and record history context. Evidence is grouped as a case file, not shown as raw rows."
       subtitleKey="recordsSubtitle"

@@ -41,7 +41,7 @@ export default async function ExportsPage() {
       apiBaseUrl={publicApiBaseUrl}
       eyebrow="Official exports"
       eyebrowKey="exportsEyebrow"
-      title="Publication and Intake Operations"
+      title="Publication and intake operations"
       titleKey="exportsTitle"
       subtitle="Migration intake, official publication packs, and controlled output preparation for the national addressing registry."
       subtitleKey="exportsSubtitle"

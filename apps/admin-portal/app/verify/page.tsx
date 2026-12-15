@@ -59,7 +59,7 @@ export default async function VerifyPage() {
       apiBaseUrl={publicApiBaseUrl}
       eyebrow="Evidence desk"
       eyebrowKey="verifyEyebrow"
-      title="Evidence Review Workflow"
+      title="Evidence review workflow"
       titleKey="verifyTitle"
       subtitle="Review submitted evidence, confirm registry decisions, and run public-trust checks before records progress."
       subtitleKey="verifySubtitle"

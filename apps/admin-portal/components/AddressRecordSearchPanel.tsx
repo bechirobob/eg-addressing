@@ -343,7 +343,7 @@ export function AddressRecordSearchPanel({ apiBaseUrl }: { apiBaseUrl: string })
       <div className="registry-toolbar">
         <div>
           <p className="section-label">Official registry layer</p>
-          <h2>Address Case Files</h2>
+          <h2>Address case files</h2>
           <p>Search official records by address code, routing area, landmark, road, or local area. Evidence is grouped as a compact case file, not shown as raw rows.</p>
         </div>
         <button className="secondary-action" type="button" onClick={() => void downloadCanonicalExport()}>Export official records</button>
