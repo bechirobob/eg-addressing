@@ -2152,6 +2152,30 @@ dl dd {
   display: none;
 }
 
+/* The four-letter names written inside the 500 m areas, the code's own area in its colour. */
+.leaflet-tooltip.map-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-caption);
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 2px var(--paper), 0 0 2px var(--paper), 0 0 3px var(--paper);
+  animation: map-drawing-in 240ms ease-out both;
+}
+
+.leaflet-tooltip.map-name::before {
+  display: none;
+}
+
+.leaflet-tooltip.map-name.is-own {
+  color: var(--route);
+}
+
 /* A note with no clear place on a small map; the code beside the map still names that part. */
 .leaflet-tooltip.map-note.is-crowded {
   visibility: hidden;
@@ -2294,7 +2318,7 @@ dl dd {
   gap: 8px;
   align-content: start;
   padding: 24px 0 40px;
-  color: var(--ink-3);
+  color: var(--ink);
 }
 
 .code-story-steps h3 {
@@ -2309,18 +2333,40 @@ dl dd {
   line-height: 1.5;
 }
 
-.code-story-steps .is-active {
-  color: var(--ink);
-  animation: story-step-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+/* Every step stays in full ink. A step's key words take the colour of the part of the code they
+   name once the map has finished drawing that part, the same colour as the drawing and the code. */
+.story-mark {
+  font-weight: 700;
+  white-space: nowrap;
 }
 
-.code-story-steps .is-active h3 {
-  color: var(--green-ink);
+.code-story-steps .is-shown .story-mark {
+  animation: story-mark-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes story-step-in {
+.code-story-steps .is-shown .story-mark-region {
+  color: var(--green);
+}
+
+.code-story-steps .is-shown .story-mark-area {
+  color: var(--route);
+}
+
+.code-story-steps .is-shown .story-mark-row {
+  color: var(--slate);
+}
+
+.code-story-steps .is-shown .story-mark-column {
+  color: var(--teal-ink);
+}
+
+.code-story-steps .is-shown .story-mark-spot {
+  color: var(--water);
+}
+
+@keyframes story-mark-in {
   from {
-    opacity: 0.5;
+    color: var(--ink);
   }
 }
 

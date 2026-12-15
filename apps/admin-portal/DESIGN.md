@@ -53,7 +53,7 @@ Do not introduce a second visual token system for a new module unless this file 
 
 ## Address codes
 
-Wherever a location code is shown large, its parts keep fixed colours: the region in green (`--green`), the area in flag red (`--route`), the spot in water blue (`--water`), and grey dashes (`--ink-3`). Code parts are never faded or tinted pale, and on the dark plate they stay white. Where the homepage story reads the spot's two halves one at a time, the row digits take navy (`--slate-dark`) and the column digits teal (`--teal-ink`), the colours of their bands on the map. The homepage explains the parts in the same colours, and marks drawn on photos use the spot colour, because a mark stands for one 5 m spot.
+Wherever a location code is shown large, its parts keep fixed colours: the region in green (`--green`), the area in flag red (`--route`), the spot in water blue (`--water`), and grey dashes (`--ink-3`). Code parts are never faded or tinted pale, and on the dark plate they stay white. Where the homepage story reads the spot's two halves one at a time, the row digits take navy (`--slate-dark`) and the column digits teal (`--teal-ink`), the colours of their bands on the map; in the story's running text the row digits take `--slate`, because navy at body size reads as black. The homepage explains the parts in the same colours, and marks drawn on photos use the spot colour, because a mark stands for one 5 m spot.
 
 ## Homepage
 
@@ -79,6 +79,9 @@ Wherever a location code is shown large, its parts keep fixed colours: the regio
 - Each drawn part carries a short note in its own colour: the region's grid, the 500 m area, the row and column the digits count, and the 5 m square. After every move `arrangeNotes` places each note in its first spot that stays inside the map and clear of the square, the map's controls and the notes placed before it, the square's note first. The area's and the region's notes hide when no spot is clear, because the code beside the map still names them.
 - Every flight goes through `CodeDrawing.fly`: the drawing and its notes are hidden while the map flies and fade in once it lands, because Leaflet stretches vector layers mid-flight instead of redrawing them. As a flight starts, the tiles of its landing view are requested, and nothing beyond it: the tile policy allows short look-ahead and forbids prefetching.
 - The code story moves its map only for the step the reader stops on, and leaves it still between steps that share a view.
+- A story step is read when its text reaches the reading line (the middle of the window from 1024px, below the pinned map on smaller screens), coming from either direction; between two texts the last one read holds the map.
+- The story draws each part the way the code is read. The 500 m lines run across Malabo from the south-west corner, then the nine areas around CNZA show their own four-letter names, read from the grid. The area shows all hundred rows and columns of 5 m squares. The row band climbs from the area's south edge and its note counts 00 to 68; the column band crosses from the west edge, 00 to 47. With reduced motion each step draws its finished state at once.
+- Every story step stays in full ink; nothing is greyed out. Each step's key words (BI, RM, AN; the four-letter name; CNZA; 68; 47; the whole code) take their part's colour when the map finishes drawing that part, together with the underline in the code under the map.
 - The dense 5 m grid is drawn only after a flight lands.
 
 ## Locator pages

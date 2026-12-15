@@ -2,8 +2,10 @@ import type { LayerGroup, Map as LeafletMap, Tooltip } from 'leaflet';
 
 import {
   REGION_NAMES,
+  SPOT_SIZE_METRES,
   areaGridLines,
   areaOutline,
+  encodeLocationCode,
   regionOutline,
   spotBand,
   spotGridLines,
@@ -140,6 +142,60 @@ function between(from: LatLng, to: LatLng, share = 0.5): LatLng {
   return [from[0] + (to[0] - from[0]) * share, from[1] + (to[1] - from[1]) * share];
 }
 
+function easeOut(share: number) {
+  return 1 - (1 - share) ** 3;
+}
+
+/** How long a grid line takes to cross, and the wait before the next one starts. */
+const CUT_MS = 420;
+const CUT_STAGGER_MS = 45;
+
+/** A count takes a fixed lead-in plus a little for each square it passes. */
+const COUNT_BASE_MS = 500;
+const COUNT_STEP_MS = 15;
+
+/** The code as if its spot sat in row or column `index` of its area. */
+function bandAt(decoded: DecodedLocationCode, which: 'row' | 'column', index: number): DecodedLocationCode {
+  const row = which === 'row' ? index : decoded.row;
+  const column = which === 'column' ? index : decoded.column;
+  return {
+    ...decoded,
+    row,
+    column,
+    spot: String(row).padStart(2, '0') + String(column).padStart(2, '0'),
+    spotEast: decoded.areaEast + column * SPOT_SIZE_METRES,
+    spotNorth: decoded.areaNorth + row * SPOT_SIZE_METRES,
+  };
+}
+
+/**
+ * A band's note and the places it may sit. Each note stays on its own band, inside the area.
+ * Spots are tried from the end of the band furthest from the square, because the square's note
+ * shares the band.
+ */
+function bandNote(decoded: DecodedLocationCode, which: 'row' | 'column'): { html: string; spots: NoteSpot[] } {
+  const [southWest, southEast, northEast, northWest] = spotBand(decoded, which);
+  const squareInEast = decoded.column >= 50;
+  if (which === 'column') {
+    const south = between(southWest, southEast);
+    const north = between(northWest, northEast);
+    const sides: NoteDirection[] = squareInEast ? ['left', 'right'] : ['right', 'left'];
+    const spots: NoteSpot[] = [{ at: north, direction: 'bottom' }, { at: south, direction: 'top' }];
+    for (const share of [0.92, 0.08, 0.7, 0.3]) {
+      for (const direction of sides) spots.push({ at: between(south, north, share), direction });
+    }
+    return { html: `Column <b>${decoded.spot.slice(2)}</b> from the west`, spots };
+  }
+  const west = between(southWest, northWest);
+  const east = between(southEast, northEast);
+  const shares = squareInEast ? [0.22, 0.1, 0.5, 0.78] : [0.78, 0.9, 0.5, 0.22];
+  const spots: NoteSpot[] = [];
+  for (const share of shares) {
+    for (const direction of ['top', 'bottom'] as NoteDirection[]) spots.push({ at: between(west, east, share), direction });
+  }
+  return { html: `Row <b>${decoded.spot.slice(0, 2)}</b> from the south`, spots };
+}
+
 function overlaps(a: DOMRect, b: DOMRect): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
@@ -187,6 +243,7 @@ export function boundsOf(corners: LatLng[]): [LatLng, LatLng] {
  */
 export class CodeDrawing {
   private readonly group: LayerGroup;
+  private readonly running = new Set<() => void>();
   private notes: DrawnNote[] = [];
   private square: LatLng[] | null = null;
   private landing: (() => void) | null = null;
@@ -243,9 +300,43 @@ export class CodeDrawing {
   }
 
   clear() {
+    for (const stop of this.running) stop();
+    this.running.clear();
     this.group.clearLayers();
     this.notes = [];
     this.square = null;
+  }
+
+  /**
+   * Runs `frame` with the time elapsed on every animation frame for `duration` milliseconds, then
+   * `done`. A zero duration draws the last frame at once. The returned function stops it early.
+   */
+  private animate(duration: number, frame: (elapsed: number, duration: number) => void, done: () => void): () => void {
+    if (duration <= 0) {
+      frame(0, 0);
+      done();
+      return () => {};
+    }
+    let handle = 0;
+    let start: number | null = null;
+    const stop = () => {
+      window.cancelAnimationFrame(handle);
+      this.running.delete(stop);
+    };
+    const tick = (now: number) => {
+      start ??= now;
+      const elapsed = Math.min(duration, now - start);
+      frame(elapsed, duration);
+      if (elapsed < duration) {
+        handle = window.requestAnimationFrame(tick);
+        return;
+      }
+      this.running.delete(stop);
+      done();
+    };
+    handle = window.requestAnimationFrame(tick);
+    this.running.add(stop);
+    return stop;
   }
 
   /** Adds a note at the first of its spots; arrangeNotes may move it to a later one. */
@@ -288,47 +379,94 @@ export class CodeDrawing {
   }
 
   /** The 5 m grid inside the area, every `step` squares. */
-  grid(decoded: DecodedLocationCode, step: number) {
+  grid(decoded: DecodedLocationCode, step: number, opacity = step === 1 ? 0.3 : 0.4) {
     for (const line of spotGridLines(decoded, step)) {
-      this.L.polyline(line, { color: MAP_COLOURS.grid, weight: 1, opacity: step === 1 ? 0.3 : 0.4, interactive: false }).addTo(this.group);
+      this.L.polyline(line, { color: MAP_COLOURS.grid, weight: 1, opacity, interactive: false }).addTo(this.group);
     }
   }
 
   /** The 500 m areas around the code's own, `reach` areas out on every side. */
   areas(decoded: DecodedLocationCode, reach: number) {
-    for (const line of areaGridLines(decoded, reach)) {
-      this.L.polyline(line, { color: MAP_COLOURS.area, weight: 1.5, opacity: 0.55, interactive: false }).addTo(this.group);
+    for (const line of areaGridLines(decoded, reach)) this.areaLine(line);
+  }
+
+  private areaLine(line: LatLng[]) {
+    return this.L.polyline(line, { color: MAP_COLOURS.area, weight: 1.5, opacity: 0.55, interactive: false }).addTo(this.group);
+  }
+
+  /**
+   * Cuts the grid into 500 m areas the way the code counts them: each line runs from the south or
+   * west edge across, the lines following one another from the south-west corner. `done` runs
+   * once the last line is across; the returned function stops the cut.
+   */
+  cutAreas(decoded: DecodedLocationCode, reach: number, still: boolean, done: () => void): () => void {
+    const lines = areaGridLines(decoded, reach).map((line) => ({ line, shape: this.areaLine([line[0], line[0]]) }));
+    const count = lines.length / 2;
+    return this.animate(still ? 0 : CUT_MS + count * CUT_STAGGER_MS, (elapsed) => {
+      lines.forEach(({ line, shape }, index) => {
+        const share = still ? 1 : Math.min(1, Math.max(0, (elapsed - Math.floor(index / 2) * CUT_STAGGER_MS) / CUT_MS));
+        shape.setLatLngs([line[0], between(line[0], line[1], easeOut(share))]);
+      });
+    }, done);
+  }
+
+  /**
+   * The four-letter names of the code's area and its neighbours, `reach` areas out, each read from
+   * the national grid at the middle of its square.
+   */
+  areaNames(decoded: DecodedLocationCode, reach: number) {
+    const [southWest, southEast, , northWest] = areaOutline(decoded);
+    const east: LatLng = [southEast[0] - southWest[0], southEast[1] - southWest[1]];
+    const north: LatLng = [northWest[0] - southWest[0], northWest[1] - southWest[1]];
+    for (let across = -reach; across <= reach; across++) {
+      for (let up = -reach; up <= reach; up++) {
+        const at: LatLng = [
+          southWest[0] + (across + 0.5) * east[0] + (up + 0.5) * north[0],
+          southWest[1] + (across + 0.5) * east[1] + (up + 0.5) * north[1],
+        ];
+        const name = encodeLocationCode(at[0], at[1])?.split('-')[1];
+        if (!name) continue;
+        const own = across === 0 && up === 0;
+        this.L.tooltip({ permanent: true, direction: 'center', className: own ? 'map-name is-own' : 'map-name', opacity: 1 })
+          .setLatLng(at)
+          .setContent(name)
+          .addTo(this.group);
+      }
     }
   }
 
   band(decoded: DecodedLocationCode, which: 'row' | 'column', label = true) {
-    const corners = spotBand(decoded, which);
     // A thin edge keeps the band visible when it is only a few pixels wide.
-    this.L.polygon(corners, { color: MAP_COLOURS[which], weight: 1, opacity: 1, fillColor: MAP_COLOURS[which], fillOpacity: 0.5, interactive: false }).addTo(this.group);
-    if (!label) return;
-    const [southWest, southEast, northEast, northWest] = corners;
-    // Each note stays on its own band, inside the area. Spots are tried from the end of the band
-    // furthest from the square, because the square's note shares the band.
-    const squareInEast = decoded.column >= 50;
-    if (which === 'column') {
-      const south = between(southWest, southEast);
-      const north = between(northWest, northEast);
-      const sides: NoteDirection[] = squareInEast ? ['left', 'right'] : ['right', 'left'];
-      const spots: NoteSpot[] = [{ at: north, direction: 'bottom' }, { at: south, direction: 'top' }];
-      for (const share of [0.92, 0.08, 0.7, 0.3]) {
-        for (const direction of sides) spots.push({ at: between(south, north, share), direction });
-      }
-      this.addNote('column', `Column <b>${decoded.spot.slice(2)}</b> from the west`, spots);
-      return;
+    const shape = this.L.polygon(spotBand(decoded, which), { color: MAP_COLOURS[which], weight: 1, opacity: 1, fillColor: MAP_COLOURS[which], fillOpacity: 0.5, interactive: false }).addTo(this.group);
+    if (label) {
+      const { html, spots } = bandNote(decoded, which);
+      this.addNote(which, html, spots);
     }
-    const west = between(southWest, northWest);
-    const east = between(southEast, northEast);
-    const shares = squareInEast ? [0.22, 0.1, 0.5, 0.78] : [0.78, 0.9, 0.5, 0.22];
-    const spots: NoteSpot[] = [];
-    for (const share of shares) {
-      for (const direction of ['top', 'bottom'] as NoteDirection[]) spots.push({ at: between(west, east, share), direction });
-    }
-    this.addNote('row', `Row <b>${decoded.spot.slice(0, 2)}</b> from the south`, spots);
+    return shape;
+  }
+
+  /**
+   * Counts the row up from the area's south edge, or the column across from its west edge, one
+   * 5 m square at a time from 00 to the code's own, the band and its note moving as the count
+   * runs. `done` runs once the band reaches its square; the returned function stops the count.
+   */
+  countBand(decoded: DecodedLocationCode, which: 'row' | 'column', still: boolean, done: () => void): () => void {
+    const target = which === 'row' ? decoded.row : decoded.column;
+    const at = (index: number) => bandAt(decoded, which, index);
+    const shape = this.band(at(0), which);
+    const drawn = this.notes[this.notes.length - 1];
+    let shown = 0;
+    return this.animate(still ? 0 : COUNT_BASE_MS + target * COUNT_STEP_MS, (elapsed, duration) => {
+      const index = Math.round(easeOut(duration ? elapsed / duration : 1) * target);
+      if (index === shown) return;
+      shown = index;
+      const step = at(index);
+      const { html, spots } = bandNote(step, which);
+      shape.setLatLngs(spotBand(step, which));
+      drawn.tooltip.setContent(html);
+      drawn.spots = spots;
+      this.moveNote(drawn.tooltip, spots[0]);
+    }, done);
   }
 
   spot(decoded: DecodedLocationCode, label = true) {
