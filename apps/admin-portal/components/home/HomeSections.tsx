@@ -1,12 +1,13 @@
 'use client';
 
-import { motion, useInView, useScroll, useTransform } from 'motion/react';
-import { useRef, type CSSProperties, type ReactNode } from 'react';
+import { motion, useInView } from 'motion/react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { ease } from '../../lib/motion';
 import { useReducedMotion } from '../../lib/use-reduced-motion';
 import { GateScene, PlateScene, type Gate } from '../HomeScenes';
 import { LocalizedText } from '../i18n';
+import { HomeActionLink } from './HomeAction';
 
 /** Content uncovered by a wipe from the left as it scrolls into view. */
 export function Reveal({ children, className, delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
@@ -25,36 +26,95 @@ export function Reveal({ children, className, delay = 0 }: { children: ReactNode
   );
 }
 
-type Note = { x: number; y: number; text: string; side: 'left' | 'right' };
+type Note = { x: number; y: number; text: string; detail: string };
 
 /**
- * A photograph that eases in from a slight zoom as it scrolls through the window, with numbered
- * notes pinned to the things the text talks about. Note positions are in the photo's pixels.
+ * A photograph with callouts: a ring on each thing the text names and a line from it down out of
+ * the photo to its label underneath, so nothing covers the picture. Ring positions are in the
+ * photo's pixels. Labels sit left to right in the order of their rings, and each line drops at a
+ * depth of its own so no two lines share a stretch. Pointing at a label marks its line.
  */
 function AnnotatedPhoto({ src, alt, size, notes }: { src: string; alt: string; size: [number, number]; notes: Note[] }) {
+  const figure = useRef<HTMLElement>(null);
   const frame = useRef<HTMLDivElement>(null);
+  const labels = useRef<(HTMLLIElement | null)[]>([]);
   const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: frame, offset: ['start end', 'center center'] });
-  const scale = useTransform(scrollYProgress, [0, 1], reduce ? [1, 1] : [1.12, 1]);
+  const [marked, setMarked] = useState<number | null>(null);
+  const [lines, setLines] = useState<{ ring: [number, number]; path: string }[]>([]);
+  const order = useMemo(() => notes.map((_, index) => index).sort((a, b) => notes[a].x - notes[b].x), [notes]);
+
+  useEffect(() => {
+    const element = figure.current;
+    const photo = frame.current;
+    if (!element || !photo) return;
+    const measure = () => {
+      const box = element.getBoundingClientRect();
+      const image = photo.getBoundingClientRect();
+      setLines(
+        order.map((noteIndex, column) => {
+          const note = notes[noteIndex];
+          const x = image.left - box.left + (note.x / size[0]) * image.width;
+          const y = image.top - box.top + (note.y / size[1]) * image.height;
+          const label = labels.current[column]?.getBoundingClientRect();
+          const labelX = label ? label.left - box.left + 0.75 : x;
+          const labelY = label ? label.top - box.top : y;
+          const turn = image.bottom - box.top + 6 + column * 4;
+          return { ring: [x, y], path: `M${x} ${y + 6} V${turn} H${labelX} V${labelY}` };
+        }),
+      );
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [notes, order, size]);
+
+  const draw = (column: number) => (reduce ? { duration: 0 } : { delay: 0.3 + column * 0.25, duration: 0.7, ease: ease.settle });
+
   return (
-    <motion.div ref={frame} className="annotated-photo" style={{ aspectRatio: `${size[0]} / ${size[1]}` }} initial="hidden" whileInView="shown" viewport={{ once: true, margin: '0px 0px -25% 0px' }}>
-      <motion.img src={src} alt={alt} width={size[0]} height={size[1]} style={{ scale }} />
-      {notes.map((note, index) => (
-        <motion.span
-          key={note.text}
-          className={`photo-note photo-note-${note.side}`}
-          style={{ left: `${(note.x / size[0]) * 100}%`, top: `${(note.y / size[1]) * 100}%` } as CSSProperties}
-          // The variants stay under reduced motion: the server renders the hidden state, and the
-          // notes must still be revealed, only without the motion.
-          variants={{ hidden: { opacity: 0, scale: 0.6 }, shown: { opacity: 1, scale: 1, transition: reduce ? { duration: 0 } : { delay: 0.5 + index * 0.45, duration: 0.45, ease: ease.settle } } }}
-        >
-          <span className="photo-note-pin" aria-hidden="true">
-            {index + 1}
-          </span>
-          <span className="photo-note-text">{note.text}</span>
-        </motion.span>
-      ))}
-    </motion.div>
+    <motion.figure ref={figure} className="annotated-photo" initial="hidden" whileInView="shown" viewport={{ once: true, margin: '0px 0px -20% 0px' }}>
+      <div ref={frame} className="annotated-photo-frame" style={{ aspectRatio: `${size[0]} / ${size[1]}` }}>
+        <img src={src} alt={alt} width={size[0]} height={size[1]} />
+      </div>
+      <svg className="photo-callouts" aria-hidden="true" focusable="false">
+        {lines.map((line, column) => (
+          <g key={order[column]} className={marked === column ? 'is-marked' : undefined}>
+            <motion.path className="photo-callout-halo" d={line.path} variants={{ hidden: { pathLength: 0 }, shown: { pathLength: 1, transition: draw(column) } }} />
+            <motion.path className="photo-callout-line" d={line.path} variants={{ hidden: { pathLength: 0 }, shown: { pathLength: 1, transition: draw(column) } }} />
+            <motion.circle
+              className="photo-callout-ring"
+              cx={line.ring[0]}
+              cy={line.ring[1]}
+              r={6}
+              variants={{ hidden: { opacity: 0, scale: 0.3 }, shown: { opacity: 1, scale: 1, transition: reduce ? { duration: 0 } : { delay: 0.2 + column * 0.25, duration: 0.35, ease: ease.settle } } }}
+              style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+            />
+          </g>
+        ))}
+      </svg>
+      <figcaption>
+        <ol className="photo-callout-labels" style={{ '--callouts': notes.length } as CSSProperties}>
+          {order.map((noteIndex, column) => {
+            const note = notes[noteIndex];
+            return (
+              <motion.li
+                key={note.text}
+                ref={(element) => {
+                  labels.current[column] = element;
+                }}
+                className={marked === column ? 'is-marked' : undefined}
+                variants={{ hidden: { opacity: 0 }, shown: { opacity: 1, transition: reduce ? { duration: 0 } : { delay: 0.6 + column * 0.25, duration: 0.4 } } }}
+                onPointerEnter={() => setMarked(column)}
+                onPointerLeave={() => setMarked(null)}
+              >
+                <b>{note.text}</b>
+                <span className="photo-callout-detail">{note.detail}</span>
+              </motion.li>
+            );
+          })}
+        </ol>
+      </figcaption>
+    </motion.figure>
   );
 }
 
@@ -89,15 +149,65 @@ export function ProblemSection() {
         </figure>
       </div>
       <AnnotatedPhoto
-        src="/images/home-problem-lane.webp"
-        alt="A courier on a motorbike stopped at the junction of two residential lanes, checking his phone"
+        src="/images/home-problem-street.webp"
+        alt="A quiet junction where two paved lanes meet, with a row of similar white-walled houses and metal gates and no street sign or house number"
         size={[1536, 1024]}
         notes={[
-          { x: 250, y: 700, text: 'A street with no name', side: 'right' },
-          { x: 270, y: 420, text: 'A gate with no number', side: 'right' },
-          { x: 1040, y: 400, text: 'Which house is it?', side: 'left' },
+          { x: 1390, y: 640, text: 'A street with no name', detail: 'No sign at the corner, and none on the map.' },
+          { x: 783, y: 520, text: 'A gate with no number', detail: 'Nothing at the entrance says which house it is.' },
+          { x: 455, y: 375, text: 'Which house is it?', detail: 'A row of houses that look alike, and no way to tell them apart.' },
         ]}
       />
+    </section>
+  );
+}
+
+const FIXES = [
+  {
+    today: 'Directions go by landmarks: the blue gate after the pharmacy.',
+    fix: (
+      <>
+        The house is one code,{' '}
+        <span className="fix-code">
+          <span className="code-part-region">BI</span>
+          <span className="code-part-dash">-</span>
+          <span className="code-part-area">CNZA</span>
+          <span className="code-part-dash">-</span>
+          <span className="code-part-spot">6847</span>
+        </span>
+        , the same for everyone who reads it.
+      </>
+    ),
+  },
+  { today: 'Without a street name there is nothing to number.', fix: 'The grid needs no street. Every 5 m square in the country already has a code.' },
+  { today: 'Nothing at the gate says which house it is.', fix: 'An approved address goes on a plate at the gate, and its QR code opens the public check.' },
+];
+
+/** What the code changes, set against how a place is found today. */
+export function SolutionSection() {
+  return (
+    <section className="home-fixes" aria-labelledby="fixes-title">
+      <Reveal>
+        <h2 id="fixes-title">What a code changes</h2>
+      </Reveal>
+      <table className="fix-table">
+        <thead>
+          <tr>
+            <th scope="col">Today</th>
+            <th scope="col">With a code</th>
+          </tr>
+        </thead>
+        <tbody>
+          {FIXES.map((row, index) => (
+            <tr key={row.today}>
+              <td data-label="Today">{row.today}</td>
+              <td data-label="With a code">
+                <Reveal delay={0.15 + index * 0.1}>{row.fix}</Reveal>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
@@ -139,10 +249,10 @@ const JOURNEY = [
     body: 'The resident, or an agent with them, opens Register a location at the gate. The phone adds its GPS reading and how sure it is.',
     photo: {
       src: '/images/home-step-capture.webp',
-      alt: 'A woman outside the white gate of her home holds up her phone to capture its location',
+      alt: 'A woman looks at her phone while standing beside the white gate of a house',
       notes: [
-        { x: 560, y: 450, text: 'GPS reading from the phone', side: 'right' as const },
-        { x: 1250, y: 800, text: 'The entrance gets the code', side: 'left' as const },
+        { x: 568, y: 385, text: 'GPS reading from the phone', detail: 'Taken at the gate, with its accuracy in metres.' },
+        { x: 1250, y: 560, text: 'The entrance gets the code', detail: 'The code names the 5 m square the gate stands in.' },
       ],
     },
   },
@@ -153,8 +263,8 @@ const JOURNEY = [
       src: '/images/home-step-review.webp',
       alt: 'A field officer photographs the entrance gate of a house with a tablet',
       notes: [
-        { x: 650, y: 400, text: 'Entrance photo for the record', side: 'right' as const },
-        { x: 1180, y: 590, text: 'Checked against the GPS point', side: 'left' as const },
+        { x: 640, y: 420, text: 'Entrance photo for the record', detail: 'Attached to the request as evidence.' },
+        { x: 1160, y: 480, text: 'Checked against the GPS point', detail: 'The photo has to match the place the phone reported.' },
       ],
     },
   },
@@ -202,6 +312,14 @@ export function JourneySection() {
           </div>
         </li>
       </ol>
+      <div className="home-journey-actions">
+        <HomeActionLink href="/geotag" tone="primary">
+          <LocalizedText k="homeRegisterAction" />
+        </HomeActionLink>
+        <HomeActionLink href="/track" tone="secondary">
+          <LocalizedText k="homeTrackAction" />
+        </HomeActionLink>
+      </div>
     </section>
   );
 }

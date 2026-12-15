@@ -382,7 +382,7 @@ export function AddressRecordSearchPanel({ apiBaseUrl }: { apiBaseUrl: string })
       <form className="territory-form" onSubmit={submitSearch}>
         <label className="territory-field territory-field-wide">
           <span className="territory-label">Search official address records</span>
-          <input className="territory-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="EG-BN-N1…, Ela Nguema, landmark, road" />
+          <input className="territory-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="BI-CNZA-6847, Ela Nguema, landmark, road" />
         </label>
         <div className="territory-form-actions">
           <button className="primary-action" type="submit" disabled={isLoading}>{isLoading ? 'Searching…' : 'Search case files'}</button>

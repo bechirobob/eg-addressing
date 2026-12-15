@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { EXAMPLE_LOCATION_CODE, REGION_NAMES, areaOutline, decodeLocationCode, encodeLocationCode, regionOutline, type DecodedLocationCode } from '../../lib/location-code';
 import { keepCodes } from '../keep-codes';
 import { CLOSE_UP_ZOOM, CodeDrawing, MAP_COLOURS, boundsOf, createBaseMap, type LeafletModule } from '../map-kit';
+import { HomeActionButton, HomeActionLink } from './HomeAction';
 
 const EXAMPLE = EXAMPLE_LOCATION_CODE;
 const SPOT_AREA_M2 = 25;
@@ -319,9 +320,9 @@ export function LiveCodeMap({ apiBaseUrl }: { apiBaseUrl: string }) {
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? 'live-code-error' : undefined}
             />
-            <button type="submit" className={pressed ? 'is-pressed' : undefined}>
+            <HomeActionButton type="submit" tone="primary" className={pressed ? 'is-pressed' : undefined}>
               Check
-            </button>
+            </HomeActionButton>
           </div>
           {error ? (
             <p id="live-code-error" className="live-check-error" role="alert">
@@ -330,12 +331,12 @@ export function LiveCodeMap({ apiBaseUrl }: { apiBaseUrl: string }) {
           ) : null}
         </form>
         <div className="live-actions">
-          <button type="button" className="live-locate" aria-pressed={following} onClick={() => (following ? stopFollowing() : startFollowing())}>
+          <HomeActionButton tone="secondary" className="live-locate" pressed={following} onClick={() => (following ? stopFollowing() : startFollowing())}>
             {following ? 'Stop following me' : 'Use my location'}
-          </button>
-          <a className="live-how" href="#how-it-works">
+          </HomeActionButton>
+          <HomeActionLink href="#how-it-works" tone="secondary" down>
             How it works
-          </a>
+          </HomeActionLink>
         </div>
         {gpsMessage ? <p className="live-gps-note">{gpsMessage}</p> : null}
       </div>

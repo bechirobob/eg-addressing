@@ -188,7 +188,7 @@ export function CodeStory() {
   }, [active, ready]);
 
   return (
-    <section className="code-story" id="how-it-works" aria-labelledby="code-story-title">
+    <section className="code-story" aria-labelledby="code-story-title">
       <div className="code-story-head">
         <h2 id="code-story-title">How a code is read</h2>
         <p>{keepCodes('Each part of a code narrows the place down, left to right. Follow BI-CNZA-6847 from the whole country to one square.')}</p>

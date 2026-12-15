@@ -53,13 +53,16 @@ Do not introduce a second visual token system for a new module unless this file 
 
 ## Address codes
 
-Wherever a location code is shown large, its parts keep fixed colours: the region in green (`--green`), the area in flag red (`--route`), the spot in water blue (`--water`), and grey dashes (`--ink-3`). Code parts are never faded or tinted pale. Where the homepage story reads the spot's two halves one at a time, the row digits take navy (`--slate-dark`) and the column digits teal (`--teal-ink`), the colours of their bands on the map. The homepage explains the parts in the same colours, and marks drawn on photos use the spot colour, because a mark stands for one 5 m spot.
+Wherever a location code is shown large, its parts keep fixed colours: the region in green (`--green`), the area in flag red (`--route`), the spot in water blue (`--water`), and grey dashes (`--ink-3`). Code parts are never faded or tinted pale, and on the dark plate they stay white. Where the homepage story reads the spot's two halves one at a time, the row digits take navy (`--slate-dark`) and the column digits teal (`--teal-ink`), the colours of their bands on the map. The homepage explains the parts in the same colours, and marks drawn on photos use the spot colour, because a mark stands for one 5 m spot.
 
 ## Homepage
 
 - The hero is the service itself: the address code field and the readout on white, beside a live map of the national grid. On load it plays a short tour of the example code `BI-CNZA-6847`, flying from its region to its 500 m area to its 5 m square, with a note on each part. Visitors can type a code, tap the map for the square under their finger, or follow their phone's location, and the readout asks the public register whether that square has a published address.
-- A "How it works" link in the hero leads to the code story further down the page.
-- Below the hero, in order: why the country needs codes (named streets against all streets, from the OpenStreetMap figures in the research notes), how a code is read (a map that stays in view while six steps scroll past, each lighting its part of the code), the neighbours scene (three gates, each with its own code), how a location becomes official (annotated photos of capture and review), and the public services.
+- A "How it works" button in the hero leads to the plate showcase.
+- Below the hero, in order: why the country needs codes (named streets against all streets, from the OpenStreetMap figures in the research notes, over a photo of an unnamed junction), what a code changes (a two-column table, today against with a code, stacked into labelled rows on phones), how it works (the plate showcase), how a code is read (a map that stays in view while six steps scroll past, each lighting its part of the code), the neighbours scene (three gates, each with its own code), and how a location becomes official (annotated photos of capture and review, then the buttons to register a location and track a request).
+- The plate showcase puts the address plate early, beside a map that never needs scrolling out: buttons for the whole country and its three regions, a button for each town, and the plate for the town picked. Every town on it has a real code checked against its place name: Malabo `BI-CPGY-5586`, Bata `RM-PEVD-1357`, Ebebiyín `RM-SJVJ-1181`, Mongomo `RM-KSEG-2376`, Evinayong `RM-HPGN-9398`, San Antonio de Palé `AN-AHVV-5969`. On phones the plate comes before the map, so the code is the first thing seen.
+- The plate copies the issued plate: dark green, the coat of arms, the flag, the country's name in Spanish, the code with its spot set largest, the town and province, and a QR code that opens the public check for that square. Pressing it turns it over to a back that reads the code part by part.
+- Region colours from the flag mark the three grids in the showcase only (its region buttons, town swatches and map pins): Bioko water blue, Río Muni green, Annobón route red. The whole country is ink.
 - The homepage has no staff sign-in link; staff open `/login` directly.
 - The footer is white: a skyline of squares that rises into view, the coat of arms over the national motto in the flag's colours (Unidad green, Paz blue, Justicia red), the public services and sources, the company signature, and the service's name set across the full content width at the very bottom.
 - In the readout, parts the tour has not reached keep their key colour; only their sentence steps back to grey.
@@ -86,6 +89,8 @@ Register a location (`/geotag`) and check a code (`/issue`) share one layout, th
 ## Motion
 
 - Motion explains, it does not decorate: the emblem's stars arrive once on load, the hero map tours the example code, the story map moves with its steps, and photo notes and the street figures appear as they scroll into view.
+- Each kind of button moves its own way: homepage actions (`HomeActionLink`, `HomeActionButton`) fill from the left on hover and give a little on press, and the "How it works" chevron nods downward; the showcase's region colour slides from button to button; a picked town's swatch springs in; the plate's characters rise when a town is picked and roll in one by one when it turns on its own, and pressing it turns it over.
+- The plate turns to the next town every few seconds while it is in view, and stops while a town is picked, the plate is turned over or the pointer rests on it.
 - CSS keyframes and the `motion` package (`motion/react`) with the easing curves in `lib/motion.ts`. No CSS transitions and no translate motion in the stylesheet; the geometry guard checks both.
 - The resting state of every animated element is its finished frame. With reduced motion, maps jump straight to their final view and every scroll-revealed element shows at once.
 
@@ -93,7 +98,7 @@ Register a location (`/geotag`) and check a code (`/issue`) share one layout, th
 
 - Photographs show well-kept homes and streets in Equatorial Guinea, with no damage, clutter or legible signs.
 - Every place on the site gets its own picture; never reuse one image in two places.
-- Notes on a photo are small labels pinned to one point, placed clear of faces, never a card floating over the image.
+- Notes on a photo are a small ring on the point it names, with a thin line that runs out below the photo to its label. Labels sit in columns under the image, never over it and never numbered; on narrow photos only their headings show. Every ring sits on the thing its label names, and a person in a photo looks at or points to what the section is about.
 
 ## Page rule
 
@@ -184,5 +189,7 @@ npx tsc --noEmit --pretty false
 npm run test:quality
 npm run build
 ```
+
+QR codes come from `lib/qr.ts`. After any change to it, decode a generated code with a real reader (a phone, or the browser's `BarcodeDetector`) before shipping; the guards check the markup, not whether it scans.
 
 For live/deployed work, also verify representative public and protected routes in the browser, check console output, and clean temporary smoke data.

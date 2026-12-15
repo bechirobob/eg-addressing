@@ -1765,73 +1765,6 @@ dl dd {
   color: var(--teal-ink);
 }
 
-.home-services {
-  display: grid;
-  margin-top: 24px;
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.home-service {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.home-service:first-child {
-  border-top: 0;
-}
-
-.home-service-title {
-  font-size: var(--text-heading-xs);
-  font-weight: 600;
-  line-height: 24px;
-}
-
-.home-service-copy {
-  color: var(--ink-3);
-  line-height: 20px;
-}
-
-.home-service-action {
-  margin-top: 4px;
-  color: var(--green-ink);
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-
-.home-service:hover {
-  color: var(--ink);
-}
-
-.home-service:hover .home-service-title {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-}
-
-@media (min-width: 900px) {
-  .home-services {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .home-service {
-    padding: 28px 24px 28px 0;
-    border-top: 0;
-  }
-
-  .home-service + .home-service {
-    padding-left: 24px;
-    border-left: 1px solid var(--line);
-  }
-}
-
 /* The gate photo eases in on its blank plate and the plate's code appears. --plate-zoom is set
    per width so the code reads at about 13px on screen. */
 .home-workflow-photo {
@@ -2013,7 +1946,7 @@ dl dd {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
+  gap: 8px;
 }
 
 .live-actions .live-locate[aria-pressed='true'] {
@@ -2022,19 +1955,33 @@ dl dd {
   color: var(--green-ink);
 }
 
-.live-how {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  color: var(--green-ink);
-  font-size: var(--text-body);
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+/* Homepage actions. A tint wipes in from the left under the label while the pointer is on one;
+   the motion lives in HomeAction.tsx. The primary keeps its green so the darker wipe shows. */
+.home-action {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
 }
 
-.live-how:hover {
-  color: var(--green);
+.home-action-fill {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--field);
+}
+
+.home-action-primary .home-action-fill {
+  background: var(--green-ink);
+}
+
+.home-action.home-action-primary:hover {
+  border-color: var(--green-ink);
+  background: var(--green);
+  color: var(--paper);
+}
+
+.home-action-icon {
+  flex: none;
 }
 
 .live-gps-note {
@@ -2258,7 +2205,9 @@ dl dd {
 .code-story-head h2,
 .home-problem h2,
 .home-neighbours h2,
-.home-journey-head h2 {
+.home-journey-head h2,
+.home-fixes h2,
+.home-showcase h2 {
   font-size: clamp(26px, 0.9vw + 21px, 36px);
   line-height: 1.15;
   letter-spacing: -0.015em;
@@ -2267,7 +2216,8 @@ dl dd {
 .code-story-head p,
 .home-problem-copy > p,
 .home-neighbours-copy > p,
-.home-journey-head p {
+.home-journey-head p,
+.home-showcase-head p {
   max-width: 60ch;
   color: var(--ink-2);
   font-size: var(--text-body-lg);
@@ -2349,14 +2299,14 @@ dl dd {
 
 .code-story-steps h3 {
   color: inherit;
-  font-size: var(--text-heading-md);
-  line-height: 26px;
+  font-size: clamp(22px, 0.7vw + 17px, 30px);
+  line-height: 1.25;
 }
 
 .code-story-steps p {
-  max-width: 46ch;
-  font-size: var(--text-body-lg);
-  line-height: 26px;
+  max-width: 34ch;
+  font-size: clamp(18px, 0.45vw + 14px, 22px);
+  line-height: 1.5;
 }
 
 .code-story-steps .is-active {
@@ -2468,70 +2418,99 @@ dl dd {
   line-height: 16px;
 }
 
-/* A photo with numbered notes. Each note is a zero-size anchor on the point it names; the pin
-   centres on it and the label sits to one side. */
+/* A photo with callouts: a ring on each thing the text names, and a line from it down out of
+   the photo to its label underneath. The line meets the label's left rule, so the two read as
+   one stroke. */
 .annotated-photo {
-  container-type: inline-size;
   position: relative;
+  display: grid;
+  gap: 22px;
+  align-content: start;
+  margin: 0;
+}
+
+.annotated-photo-frame {
   overflow: hidden;
   border-radius: var(--radius-md);
   background: var(--sheet);
 }
 
-.annotated-photo img {
+.annotated-photo-frame img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.photo-note {
+.photo-callouts {
   position: absolute;
+  inset: 0;
   z-index: 1;
-  width: 0;
-  height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
 }
 
-.photo-note-pin {
-  position: absolute;
-  top: -11px;
-  left: -11px;
+.photo-callout-halo {
+  fill: none;
+  stroke: var(--paper);
+  stroke-opacity: 0.9;
+  stroke-width: 4;
+}
+
+.photo-callout-line {
+  fill: none;
+  stroke: var(--water);
+  stroke-width: 1.5;
+}
+
+.photo-callout-ring {
+  fill: var(--water);
+  stroke: var(--paper);
+  stroke-width: 2.5;
+}
+
+.photo-callouts .is-marked .photo-callout-line {
+  stroke: var(--water-ink);
+  stroke-width: 2.5;
+}
+
+.photo-callout-labels {
   display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: var(--radius-xs);
-  outline: 2px solid var(--paper);
-  background: var(--water);
-  color: var(--paper);
-  font-size: var(--text-caption);
-  font-weight: 700;
-  line-height: 1;
+  grid-template-columns: repeat(var(--callouts), minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-/* A label may take up to 46% of the photo and wraps past that; every pin sits far enough from
-   the edge on its label's side for the label to fit. */
-.photo-note-text {
-  position: absolute;
-  top: -11px;
-  width: max-content;
-  max-width: 46cqi;
-  min-height: 22px;
-  padding: 3px 7px;
-  border-radius: var(--radius-xs);
-  background: var(--paper);
+.photo-callout-labels li {
+  container-type: inline-size;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 1.5px solid var(--water);
+  color: var(--ink-2);
+  font-size: var(--text-body-sm);
+  line-height: 20px;
+}
+
+.photo-callout-labels b {
   color: var(--ink);
-  font-size: var(--text-caption);
   font-weight: 600;
-  line-height: 16px;
 }
 
-.photo-note-right .photo-note-text {
-  left: 16px;
+.photo-callout-labels li.is-marked b {
+  color: var(--water-ink);
 }
 
-.photo-note-left .photo-note-text {
-  right: 16px;
+/* A narrow label keeps its name and drops the detail rather than run to many short lines. */
+@container (max-width: 150px) {
+  .photo-callout-detail {
+    display: none;
+  }
 }
 
 .home-neighbours-frame {
@@ -2604,6 +2583,7 @@ dl dd {
   display: grid;
   grid-template-columns: 24px minmax(0, 1fr);
   gap: 6px 12px;
+  align-content: start;
   align-items: start;
 }
 
@@ -2625,11 +2605,543 @@ dl dd {
   line-height: 22px;
 }
 
+/* On wide screens the three steps share rows (picture, key, text) so their titles line up even
+   though the last step has no key. */
 @media (min-width: 1024px) {
   .home-journey-steps {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
+    grid-template-rows: auto auto auto;
+    gap: 0 24px;
   }
+
+  .home-journey-steps > li {
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 16px;
+  }
+
+  .home-journey-steps .annotated-photo {
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 22px;
+  }
+
+  .home-journey-steps .home-workflow-photo {
+    grid-row: 1;
+  }
+
+  .home-journey-copy {
+    grid-row: 3;
+  }
+}
+
+/* What a code changes: how a place is found today, set against the code. On phones each row
+   stacks and names its column. */
+.home-fixes {
+  display: grid;
+  gap: 24px;
+  padding-top: 72px;
+}
+
+.fix-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.fix-table th {
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--line-2);
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  font-weight: 600;
+  text-align: left;
+}
+
+.fix-table td {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--text-body-lg);
+  line-height: 1.5;
+  vertical-align: top;
+}
+
+.fix-table td:first-child {
+  width: 44%;
+  padding-right: 32px;
+  color: var(--ink-3);
+}
+
+.fix-table td:last-child {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.fix-code {
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+@media (max-width: 719px) {
+  .fix-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .fix-table tr {
+    display: grid;
+    gap: 8px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .fix-table td,
+  .fix-table td:first-child {
+    display: grid;
+    gap: 2px;
+    width: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .fix-table td::before {
+    color: var(--ink-3);
+    font-size: var(--text-caption);
+    font-weight: 600;
+    line-height: 16px;
+    content: attr(data-label);
+  }
+}
+
+/* How it works: region and town buttons, the map they move, and the plate for the town. */
+.home-showcase {
+  display: grid;
+  gap: 20px;
+  padding-top: 72px;
+}
+
+.home-showcase-head {
+  display: grid;
+  gap: 8px;
+}
+
+.showcase-controls {
+  display: grid;
+  gap: 12px;
+}
+
+.showcase-scopes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.showcase-scopes button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 44px;
+}
+
+/* The country sits on its own row above its three regions. */
+.showcase-scopes button:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 639px) {
+  .showcase-scopes button {
+    padding-inline: 8px;
+  }
+}
+
+.showcase-scope-mark {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.showcase-scope-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.showcase-scope-label::before {
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--scope);
+  content: '';
+}
+
+.showcase-scopes button[aria-pressed='true'],
+.showcase-scopes button[aria-pressed='true']:hover {
+  border-color: var(--scope);
+  color: var(--paper);
+}
+
+.showcase-scopes button[aria-pressed='true'] .showcase-scope-label::before {
+  background: var(--paper);
+}
+
+.showcase-towns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.showcase-towns button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: var(--text-body-sm);
+}
+
+.showcase-towns button[aria-pressed='true'],
+.showcase-towns button[aria-pressed='true']:hover {
+  border-color: var(--town);
+  background: color-mix(in srgb, var(--town) 12%, #fff);
+  color: var(--ink);
+}
+
+.showcase-town-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--radius-xs);
+  background: var(--town);
+}
+
+.showcase-body {
+  display: grid;
+  gap: 16px;
+}
+
+.showcase-plate {
+  order: -1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 24px 16px;
+  border-radius: var(--radius-md);
+  background: var(--sheet);
+}
+
+.showcase-plate-hint {
+  color: var(--ink-3);
+  font-size: var(--text-body-sm);
+  line-height: 18px;
+  text-align: center;
+}
+
+.showcase-map-frame {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.showcase-map {
+  height: 300px;
+}
+
+.showcase-map .leaflet-tile-pane {
+  filter: saturate(0.45);
+}
+
+.showcase-pin span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--paper);
+  border-radius: var(--radius-xs);
+  outline: 1px solid rgb(0 0 0 / 0.35);
+  background: var(--pin);
+}
+
+.showcase-pin.is-active span {
+  border-width: 3px;
+}
+
+@media (min-width: 640px) {
+  .showcase-scopes {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 1024px) {
+  .showcase-body {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: 24px;
+  }
+
+  .showcase-plate {
+    order: 0;
+    padding: 32px;
+  }
+
+  .showcase-map {
+    height: 100%;
+    min-height: 540px;
+  }
+}
+
+/* The address plate. It is drawn in its own colours, as it would be made, and every size inside
+   it is a share of the plate's width so it scales as one piece. It is a button: pressing it
+   turns it over, and the back reads the code part by part. */
+.plate-holder {
+  container-type: inline-size;
+  width: min(100%, 360px);
+}
+
+.address-plate,
+.address-plate:hover {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--paper);
+  font-weight: inherit;
+  line-height: inherit;
+  text-align: left;
+  perspective: 1400px;
+}
+
+.address-plate:focus-visible {
+  outline: 3px solid var(--water);
+  outline-offset: 4px;
+}
+
+.plate-card {
+  display: grid;
+  transform-style: preserve-3d;
+}
+
+.plate-face {
+  --plate-line: rgb(255 255 255 / 0.4);
+  position: relative;
+  grid-area: 1 / 1;
+  display: grid;
+  gap: 3.6cqi;
+  padding: 6.5cqi 7.5cqi 6cqi;
+  border: 0.6cqi solid #10261f;
+  border-radius: 3cqi;
+  background: #1b3d36;
+  backface-visibility: hidden;
+}
+
+.plate-back {
+  align-content: start;
+  transform: rotateY(180deg);
+}
+
+.plate-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.plate-face .emblem {
+  flex: none;
+}
+
+/* The national flag: green, white and red bands, the blue triangle at the hoist, the arms in the
+   middle. */
+.plate-flag {
+  position: relative;
+  width: 17cqi;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+  background: linear-gradient(#3e9a00 0 33.34%, #fff 0 66.67%, #e32118 0);
+}
+
+.plate-flag::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  background: #0073ce;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  content: '';
+}
+
+.plate-flag img {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: 42%;
+  margin: auto;
+}
+
+.plate-country {
+  font-size: 3.9cqi;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.plate-rule {
+  display: block;
+  height: 1px;
+  background: var(--plate-line);
+}
+
+.plate-code {
+  display: grid;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.plate-code > span {
+  display: flex;
+}
+
+.plate-code-head {
+  font-size: 15.5cqi;
+  letter-spacing: 0.01em;
+}
+
+.plate-code-spot {
+  font-size: 31cqi;
+  letter-spacing: 0.01em;
+}
+
+/* Each character rolls inside its own slot; the incoming and outgoing characters share the
+   slot's single cell while they pass. */
+.plate-slot {
+  display: grid;
+  overflow: hidden;
+}
+
+.plate-slot > span {
+  grid-area: 1 / 1;
+}
+
+.plate-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4cqi;
+}
+
+.plate-place {
+  display: grid;
+  gap: 1cqi;
+  min-width: 0;
+  padding-bottom: 6cqi;
+}
+
+.plate-place b {
+  font-size: 5.6cqi;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.plate-place span,
+.plate-back-parts dd {
+  color: #d7e3df;
+}
+
+.plate-place span {
+  font-size: 4.1cqi;
+  line-height: 1.2;
+}
+
+.plate-qr {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 1.6cqi;
+  font-size: 3.7cqi;
+  line-height: 1;
+}
+
+.plate-qr-code {
+  display: block;
+  width: 19cqi;
+  aspect-ratio: 1;
+  padding: 1cqi;
+  border-radius: 1cqi;
+  background: var(--paper);
+}
+
+.plate-qr-code svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.plate-screw {
+  position: absolute;
+  top: 50%;
+  width: 2.4cqi;
+  height: 2.4cqi;
+  margin-top: -1.2cqi;
+  border: 0.4cqi solid #6d7a77;
+  border-radius: 50%;
+  background: #9aa6a3;
+}
+
+.plate-screw-left {
+  left: 2cqi;
+}
+
+.plate-screw-right {
+  right: 2cqi;
+}
+
+.plate-back-title {
+  font-size: 9cqi;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+}
+
+.plate-back-parts {
+  display: grid;
+  margin: 0;
+}
+
+.plate-back-parts div {
+  display: grid;
+  grid-template-columns: 24cqi minmax(0, 1fr);
+  gap: 3cqi;
+  align-items: baseline;
+  padding: 3.2cqi 0;
+  border-top: 1px solid var(--plate-line);
+}
+
+.plate-back-parts dt {
+  color: var(--paper);
+  font-size: 9cqi;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.plate-back-parts dd {
+  margin: 0;
+  font-size: 4.3cqi;
+  line-height: 1.35;
+}
+
+.plate-back-place {
+  padding-top: 3.2cqi;
+  border-top: 1px solid var(--plate-line);
+  font-size: 4.6cqi;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.home-journey-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* Homepage footer: the skyline of squares rises into the footer, then the coat of arms and

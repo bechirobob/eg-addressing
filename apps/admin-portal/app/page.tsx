@@ -1,16 +1,11 @@
 import { CodeStory } from '../components/home/CodeStory';
 import { HomeFooter } from '../components/home/HomeFooter';
-import { JourneySection, NeighboursSection, ProblemSection } from '../components/home/HomeSections';
+import { JourneySection, NeighboursSection, ProblemSection, SolutionSection } from '../components/home/HomeSections';
 import { LiveCodeMap } from '../components/home/LiveCodeMap';
+import { PlateShowcase } from '../components/home/PlateShowcase';
 import { SiteChrome } from '../components/SiteChrome';
-import { LocalizedText } from '../components/i18n';
 
 export const dynamic = 'force-dynamic';
-
-const publicServices = [
-  { href: '/geotag', label: 'homeRegisterLabel', description: 'homeRegisterDescription', action: 'homeRegisterAction' },
-  { href: '/track', label: 'homeTrackLabel', description: 'homeTrackDescription', action: 'homeTrackAction' },
-] as const;
 
 /**
  * The public homepage works as the service itself: the hero is a live map of the national grid,
@@ -30,25 +25,11 @@ export default function HomePage() {
       footer={<HomeFooter />}
     >
       <ProblemSection />
+      <SolutionSection />
+      <PlateShowcase />
       <CodeStory />
       <NeighboursSection />
       <JourneySection />
-
-      <section className="home-services" aria-label="Public addressing services">
-        {publicServices.map((service) => (
-          <a key={service.href} className="home-service" href={service.href}>
-            <span className="home-service-title">
-              <LocalizedText k={service.label} />
-            </span>
-            <span className="home-service-copy">
-              <LocalizedText k={service.description} />
-            </span>
-            <span className="home-service-action">
-              <LocalizedText k={service.action} />
-            </span>
-          </a>
-        ))}
-      </section>
     </SiteChrome>
   );
 }
