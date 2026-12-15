@@ -1,9 +1,9 @@
 'use client';
 
-import { AnimatePresence, motion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
-import { REGION_NAMES, decodeLocationCode, type Region } from '../../lib/location-code';
+import { REGION_NAMES, decodeLocationCode, encodeLocationCode, type Region } from '../../lib/location-code';
 import { ease } from '../../lib/motion';
 import { createQrSvg } from '../../lib/qr';
 import { useReducedMotion } from '../../lib/use-reduced-motion';
@@ -22,58 +22,121 @@ export const PLACES: Place[] = [
   { code: 'AN-AHVV-5969', town: 'San Antonio de Palé', province: 'Annobón', region: 'AN' },
 ];
 
-// One colour from the flag for each of the three grids, so a region reads the same on its button,
-// on the map and on its towns.
+// One colour from the flag for each of the three grids, so a region reads the same on its button
+// and on the map.
 export const REGION_COLOURS: Record<Region, string> = { BI: '#0073ce', RM: '#1f7a3e', AN: '#e32118' };
 
-/** How the plate changes code: rolling on its own, or snapping to a town someone chose. */
-export type PlateChange = 'turn' | 'pick';
+/** What the plate reads: a town's code at rest, or the square under the middle of a moving map. */
+export type PlateReading = { code: string | null; name: string; detail: string; moving: boolean };
+
+// Shown in place of a code while the middle of the map is over no grid.
+const NO_CODE = '··-····-····';
+
+function restingOn(place: Place): PlateReading {
+  return { code: place.code, name: place.town, detail: place.province, moving: false };
+}
 
 /**
- * Text set in fixed slots. On a turn, a character that changes rolls down out of its slot and the
- * new one rolls in from above, left to right. On a pick, every changed character rises into place
- * at once. Characters that stay the same do not move.
+ * Feeds the plate while the map moves: follow() on every frame of a flight, land() when it settles.
+ * Only the code and place line listen, so a flight re-renders a dozen characters, not the page.
  */
-function RollingText({ text, className, delay, change }: { text: string; className: string; delay: number; change: PlateChange }) {
+export class PlateFeed {
+  private reading: PlateReading;
+  private readonly listeners = new Set<() => void>();
+
+  constructor(place: Place) {
+    this.reading = restingOn(place);
+  }
+
+  get = () => this.reading;
+
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  };
+
+  follow(latitude: number, longitude: number) {
+    const code = encodeLocationCode(latitude, longitude);
+    const region = code ? (code.slice(0, 2) as Region) : null;
+    this.set({ code, name: region ? `${REGION_NAMES[region]} grid` : 'Outside the grids', detail: '', moving: true });
+  }
+
+  land(place: Place) {
+    this.set(restingOn(place));
+  }
+
+  private set(next: PlateReading) {
+    const now = this.reading;
+    if (now.code === next.code && now.name === next.name && now.detail === next.detail && now.moving === next.moving) return;
+    this.reading = next;
+    for (const listener of this.listeners) listener();
+  }
+}
+
+function useReading(feed: PlateFeed) {
+  return useSyncExternalStore(feed.subscribe, feed.get, feed.get);
+}
+
+/**
+ * Characters in fixed slots. They rise into place the first time the plate is seen; after that a
+ * character changes the moment the square under the map does, with nothing animating in the way.
+ */
+function Slots({ text, className, shown, delay }: { text: string; className: string; shown: boolean; delay: number }) {
   const reduce = useReducedMotion();
   return (
     <span className={className}>
-      {Array.from(text).map((char, index) => {
-        const timing = reduce
-          ? { duration: 0 }
-          : change === 'pick'
-            ? { duration: 0.32, ease: ease.expoOut }
-            : { duration: 0.5, ease: ease.settle, delay: delay + index * 0.05 };
-        const from = change === 'pick' ? '110%' : '-110%';
-        return (
-          <span key={index} className="plate-slot">
-            <AnimatePresence initial={false} custom={from}>
-              <motion.span
-                key={char}
-                custom={from}
-                variants={{ enter: (start: string) => ({ y: start }), still: { y: '0%' }, leave: (start: string) => ({ y: start === '110%' ? '-110%' : '110%' }) }}
-                initial="enter"
-                animate="still"
-                exit="leave"
-                transition={timing}
-              >
-                {char === ' ' ? ' ' : char}
-              </motion.span>
-            </AnimatePresence>
-          </span>
-        );
-      })}
+      {Array.from(text).map((char, index) => (
+        <span key={index} className="plate-slot">
+          <motion.span
+            initial={reduce ? false : { y: '110%' }}
+            animate={{ y: shown ? '0%' : '110%' }}
+            transition={reduce ? { duration: 0 } : { duration: 0.5, ease: ease.settle, delay: delay + index * 0.05 }}
+          >
+            {char}
+          </motion.span>
+        </span>
+      ))}
     </span>
   );
 }
 
-function PlateFront({ place, shown, change }: { place: Place; shown: boolean; change: PlateChange }) {
+function PlateCode({ feed, shown }: { feed: PlateFeed; shown: boolean }) {
+  const { code } = useReading(feed);
+  const text = code ?? NO_CODE;
+  return (
+    <p className="plate-code">
+      <Slots className="plate-code-head" text={text.slice(0, 8)} shown={shown} delay={0.35} />
+      <Slots className="plate-code-spot" text={text.slice(8)} shown={shown} delay={0.6} />
+    </p>
+  );
+}
+
+function PlatePlace({ feed }: { feed: PlateFeed }) {
+  const { name, detail } = useReading(feed);
+  return (
+    <p className="plate-place">
+      <b>{name}</b>
+      {/* A space keeps the second line when there is no province, so the plate never changes height. */}
+      <span>{detail || '\u00a0'}</span>
+    </p>
+  );
+}
+
+function PlateQr({ feed, place }: { feed: PlateFeed; place: Place }) {
   const reduce = useReducedMotion();
+  const { moving } = useReading(feed);
   const [origin, setOrigin] = useState('');
   useEffect(() => setOrigin(window.location.origin), []);
   const qr = useMemo(() => (origin ? createQrSvg(`${origin}/issue?code=${place.code}`, { margin: 1, title: `Public check for ${place.code}` }) : ''), [origin, place.code]);
-  const head = place.code.slice(0, 8);
-  const spot = place.code.slice(8);
+  // The QR code belongs to the square the plate lands on, so it waits for the landing.
+  return (
+    <motion.span className="plate-qr-code" animate={{ opacity: moving ? 0 : 1 }} transition={{ duration: reduce ? 0 : 0.2 }} dangerouslySetInnerHTML={{ __html: qr }} />
+  );
+}
+
+function PlateFront({ place, feed, shown }: { place: Place; feed: PlateFeed; shown: boolean }) {
   return (
     <div className="plate-face plate-front">
       <div className="plate-head">
@@ -86,20 +149,12 @@ function PlateFront({ place, shown, change }: { place: Place; shown: boolean; ch
         República de Guinea Ecuatorial
       </p>
       <span className="plate-rule" />
-      <p className="plate-code">
-        <RollingText className="plate-code-head" text={shown ? head : ' '.repeat(head.length)} delay={0.35} change={change} />
-        <RollingText className="plate-code-spot" text={shown ? spot : ' '.repeat(spot.length)} delay={0.6} change={change} />
-      </p>
+      <PlateCode feed={feed} shown={shown} />
       <span className="plate-rule" />
       <div className="plate-foot">
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.p key={place.town} className="plate-place" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2 }}>
-            <b>{place.town}</b>
-            <span>{place.province}</span>
-          </motion.p>
-        </AnimatePresence>
+        <PlatePlace feed={feed} />
         <span className="plate-qr">
-          <span className="plate-qr-code" dangerouslySetInnerHTML={{ __html: qr }} />
+          <PlateQr feed={feed} place={place} />
           <span lang="es">Verificación</span>
         </span>
       </div>
@@ -141,24 +196,10 @@ function PlateBack({ place }: { place: Place }) {
 
 /**
  * The plate an approved address can carry. It wipes in the first time it is seen, with the code
- * rolling into its slots. Pressing it turns it over to show how the code reads; a pick from the
- * town buttons stamps it and snaps the code into place.
+ * rising into its slots, and from then on reads whatever the map is moving over. Pressing it turns
+ * it over to show how the code reads.
  */
-export function AddressPlate({
-  place,
-  ready,
-  change,
-  stamp,
-  flipped,
-  onFlip,
-}: {
-  place: Place;
-  ready: boolean;
-  change: PlateChange;
-  stamp: number;
-  flipped: boolean;
-  onFlip: () => void;
-}) {
+export function AddressPlate({ place, feed, ready, flipped, onFlip }: { place: Place; feed: PlateFeed; ready: boolean; flipped: boolean; onFlip: () => void }) {
   const reduce = useReducedMotion();
   const shown = ready || reduce;
   return (
@@ -173,13 +214,12 @@ export function AddressPlate({
       transition={{ duration: 0.8, ease: ease.wipe }}
     >
       <motion.span
-        key={stamp}
         className="plate-card"
-        initial={reduce || stamp === 0 ? false : { scale: 0.95 }}
-        animate={{ scale: 1, rotateY: flipped ? 180 : 0 }}
-        transition={{ scale: { type: 'spring', stiffness: 520, damping: 18 }, rotateY: reduce ? { duration: 0 } : { duration: 0.7, ease: ease.settle } }}
+        initial={false}
+        animate={{ rotateY: flipped ? 180 : 0 }}
+        transition={reduce ? { duration: 0 } : { duration: 0.7, ease: ease.settle }}
       >
-        <PlateFront place={place} shown={shown} change={change} />
+        <PlateFront place={place} feed={feed} shown={shown} />
         <PlateBack place={place} />
       </motion.span>
     </motion.button>

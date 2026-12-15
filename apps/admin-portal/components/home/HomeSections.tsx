@@ -39,6 +39,9 @@ function AnnotatedPhoto({ src, alt, size, notes }: { src: string; alt: string; s
   const frame = useRef<HTMLDivElement>(null);
   const labels = useRef<(HTMLLIElement | null)[]>([]);
   const reduce = useReducedMotion();
+  // The notes draw once most of the photo is on screen, so the reader sees them arrive.
+  const seen = useInView(frame, { once: true, amount: 0.6 });
+  const shown = seen || reduce;
   const [marked, setMarked] = useState<number | null>(null);
   const [lines, setLines] = useState<{ ring: [number, number]; path: string }[]>([]);
   const order = useMemo(() => notes.map((_, index) => index).sort((a, b) => notes[a].x - notes[b].x), [notes]);
@@ -59,7 +62,8 @@ function AnnotatedPhoto({ src, alt, size, notes }: { src: string; alt: string; s
           const labelX = label ? label.left - box.left + 0.75 : x;
           const labelY = label ? label.top - box.top : y;
           const turn = image.bottom - box.top + 6 + column * 4;
-          return { ring: [x, y], path: `M${x} ${y + 6} V${turn} H${labelX} V${labelY}` };
+          // Drawn from the label up to the point it names.
+          return { ring: [x, y], path: `M${labelX} ${labelY} V${turn} H${x} V${y + 6}` };
         }),
       );
     };
@@ -69,24 +73,36 @@ function AnnotatedPhoto({ src, alt, size, notes }: { src: string; alt: string; s
     return () => observer.disconnect();
   }, [notes, order, size]);
 
-  const draw = (column: number) => (reduce ? { duration: 0 } : { delay: 0.3 + column * 0.25, duration: 0.7, ease: ease.settle });
+  // Each note in turn, left to right: its label appears, its line climbs to the point, the ring lands.
+  const at = (column: number) => 0.15 + column * 0.45;
+  const timing = (delay: number, rest: object) => (reduce ? { duration: 0 } : { delay, ...rest });
 
   return (
-    <motion.figure ref={figure} className="annotated-photo" initial="hidden" whileInView="shown" viewport={{ once: true, margin: '0px 0px -20% 0px' }}>
+    <figure ref={figure} className="annotated-photo">
       <div ref={frame} className="annotated-photo-frame" style={{ aspectRatio: `${size[0]} / ${size[1]}` }}>
         <img src={src} alt={alt} width={size[0]} height={size[1]} />
       </div>
       <svg className="photo-callouts" aria-hidden="true" focusable="false">
         {lines.map((line, column) => (
           <g key={order[column]} className={marked === column ? 'is-marked' : undefined}>
-            <motion.path className="photo-callout-halo" d={line.path} variants={{ hidden: { pathLength: 0 }, shown: { pathLength: 1, transition: draw(column) } }} />
-            <motion.path className="photo-callout-line" d={line.path} variants={{ hidden: { pathLength: 0 }, shown: { pathLength: 1, transition: draw(column) } }} />
+            {['photo-callout-halo', 'photo-callout-line'].map((name) => (
+              <motion.path
+                key={name}
+                className={name}
+                d={line.path}
+                initial={{ pathLength: 0, opacity: 0 }}
+                animate={shown ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0 }}
+                transition={timing(at(column) + 0.2, { pathLength: { duration: 0.65, ease: ease.settle }, opacity: { duration: 0.01 } })}
+              />
+            ))}
             <motion.circle
               className="photo-callout-ring"
               cx={line.ring[0]}
               cy={line.ring[1]}
               r={6}
-              variants={{ hidden: { opacity: 0, scale: 0.3 }, shown: { opacity: 1, scale: 1, transition: reduce ? { duration: 0 } : { delay: 0.2 + column * 0.25, duration: 0.35, ease: ease.settle } } }}
+              initial={{ opacity: 0, scale: 0.3 }}
+              animate={shown ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.3 }}
+              transition={timing(at(column) + 0.8, { type: 'spring', stiffness: 520, damping: 15 })}
               style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
             />
           </g>
@@ -103,7 +119,9 @@ function AnnotatedPhoto({ src, alt, size, notes }: { src: string; alt: string; s
                   labels.current[column] = element;
                 }}
                 className={marked === column ? 'is-marked' : undefined}
-                variants={{ hidden: { opacity: 0 }, shown: { opacity: 1, transition: reduce ? { duration: 0 } : { delay: 0.6 + column * 0.25, duration: 0.4 } } }}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: shown ? 1 : 0 }}
+                transition={timing(at(column), { duration: 0.3 })}
                 onPointerEnter={() => setMarked(column)}
                 onPointerLeave={() => setMarked(null)}
               >
@@ -114,7 +132,7 @@ function AnnotatedPhoto({ src, alt, size, notes }: { src: string; alt: string; s
           })}
         </ol>
       </figcaption>
-    </motion.figure>
+    </figure>
   );
 }
 

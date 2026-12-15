@@ -1,13 +1,12 @@
 'use client';
 
 import { motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
-import { useRef, type CSSProperties } from 'react';
+import { useRef } from 'react';
 
 import { ease } from '../../lib/motion';
 import { useReducedMotion } from '../../lib/use-reduced-motion';
 import { BeCoreOpsSignature } from '../brand/BeCoreOps';
 import { Emblem } from '../Emblem';
-import { SKYLINE_COLUMNS, SKYLINE_ROWS } from './skyline-blocks';
 
 // The national flag's colours, one for each word of the motto: Unidad green, Paz blue, Justicia red.
 const MOTTO = ['Unidad', 'Paz', 'Justicia'];
@@ -51,28 +50,27 @@ function FlagMotto() {
 }
 
 /**
- * Malabo's waterfront built from squares, each one a 5 m spot of the grid. The columns rise from
- * the ground when the footer comes into view, the cathedral's spires last; one square stays lit
- * in the spot colour.
+ * Malabo's waterfront under Pico Basilé, with the twin spires of the cathedral. It rises out of the
+ * footer's rule the first time it comes into view.
  */
 function Skyline() {
-  const ref = useRef<SVGSVGElement>(null);
-  const seen = useInView(ref, { once: true, margin: '0px 0px -10% 0px' });
-  const columns = SKYLINE_COLUMNS.length;
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useInView(ref, { once: true, amount: 0.4 });
   return (
-    <svg ref={ref} className={`skyline${seen ? ' is-risen' : ''}`} viewBox={`0 0 ${columns} ${SKYLINE_ROWS}`} preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">
-      {SKYLINE_COLUMNS.map((cells, column) => {
-        const height = cells.lastIndexOf('1') + 1;
-        return (
-          <g key={column} className="skyline-column" style={{ '--rise': `${Math.round(Math.abs(column - columns / 2) * 9 + height * 14)}ms` } as CSSProperties}>
-            {[...cells].map((cell, row) =>
-              cell === '1' ? <rect key={row} x={column + 0.08} y={SKYLINE_ROWS - row - 1 + 0.08} width={0.84} height={0.84} /> : null,
-            )}
-          </g>
-        );
-      })}
-      <rect className="skyline-spot" x={57.08} y={SKYLINE_ROWS - 4 + 0.08} width={0.84} height={0.84} />
-    </svg>
+    <div ref={ref} className="skyline">
+      <motion.img
+        src="/images/home-footer-malabo.webp"
+        alt=""
+        width={2172}
+        height={508}
+        loading="lazy"
+        decoding="async"
+        initial={reduce ? false : { clipPath: 'inset(100% 0 0 0)' }}
+        animate={seen || reduce ? { clipPath: 'inset(0% 0 0 0)' } : undefined}
+        transition={{ duration: 1.2, ease: ease.settle }}
+      />
+    </div>
   );
 }
 
@@ -145,7 +143,7 @@ const SERVICES = [
 ];
 
 /**
- * Homepage foot: the skyline of squares, the coat of arms over the national motto it carries, the
+ * Homepage foot: Malabo's skyline, the coat of arms over the national motto it carries, the
  * public services, the sources, and the company signature. The service's name appears once, set
  * large at the very bottom.
  */
