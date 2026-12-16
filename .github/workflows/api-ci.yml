@@ -281,6 +281,8 @@ jobs:
           APP_ENV: test
           PYTHONPATH: services/api
         run: |
+          # The smoke report is piped through tee; without pipefail a failing smoke would pass.
+          set -o pipefail
           python infra/scripts/migrate.py apply
           python infra/scripts/migrate.py status
           python infra/scripts/load_reference_data.py status || true
@@ -310,10 +312,13 @@ jobs:
           python infra/scripts/db_invariants.py data --output /tmp/wo001-source-invariants.json >/dev/null
           sudo apt-get update && sudo apt-get install -y postgresql-client
           export PGPASSWORD="$POSTGRES_PASSWORD"
-          pg_dump -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/wo001-lifecycle.dump
+          # Dump and restore with the service container's own tools so they match the PostGIS 16
+          # server; a newer runner client writes settings (transaction_timeout) that 16 rejects.
+          pg_container="${{ job.services.postgres.id }}"
+          docker exec "$pg_container" pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/wo001-lifecycle.dump
           dropdb -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" --if-exists addressing_lifecycle_restore
           createdb -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" addressing_lifecycle_restore
-          pg_restore -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d addressing_lifecycle_restore --no-owner --no-privileges /tmp/wo001-lifecycle.dump
+          docker exec "$pg_container" pg_restore -U "$POSTGRES_USER" -d addressing_lifecycle_restore --no-owner --no-privileges /tmp/wo001-lifecycle.dump
           POSTGRES_DB=addressing_lifecycle_restore python infra/scripts/db_invariants.py data --output /tmp/wo001-restored-invariants.json >/dev/null
           psql -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -d addressing_lifecycle_restore -At -c "SELECT jsonb_build_object('migration_rows',(SELECT COUNT(*)::int FROM schema_migrations),'latest_version',(SELECT MAX(version) FROM schema_migrations),'checksum_rows',(SELECT COUNT(*)::int FROM schema_migrations WHERE checksum <> ''),'postgis_extensions',(SELECT COUNT(*)::int FROM pg_extension WHERE extname='postgis'))::text" | tee /tmp/wo001-restore-ledger.json
           python -c "import json, pathlib; ledger=json.loads(pathlib.Path('/tmp/wo001-restore-ledger.json').read_text()); source=json.loads(pathlib.Path('/tmp/wo001-source-invariants.json').read_text()); restored=json.loads(pathlib.Path('/tmp/wo001-restored-invariants.json').read_text()); assert ledger['migration_rows'] == 8, ledger; assert ledger['latest_version'] == '007', ledger; assert ledger['checksum_rows'] == 8, ledger; assert ledger['postgis_extensions'] == 1, ledger; assert source == restored, {'source': source.get('sha256'), 'restored': restored.get('sha256')}"
