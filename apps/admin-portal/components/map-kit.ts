@@ -19,7 +19,7 @@ export type LeafletModule = typeof import('leaflet');
 
 // Each layer of a code has its own colour, as in globals.css: the region green, the 500 m area red,
 // the row navy, the column teal and the 5 m square water blue. Grid lines stay neutral grey.
-export const MAP_COLOURS = { region: '#1f7a3e', area: '#e32118', row: '#2a4258', column: '#12b5a6', spot: '#0073ce', grid: '#3f3f3f' } as const;
+export const MAP_COLOURS = { region: '#1f7a3e', area: '#e32118', row: '#b4126a', column: '#12b5a6', spot: '#0073ce', grid: '#3f3f3f' } as const;
 
 /**
  * The deepest zoom OpenStreetMap draws its tiles at. The maps stop here: past it Leaflet can only

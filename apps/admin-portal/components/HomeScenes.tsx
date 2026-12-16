@@ -141,30 +141,28 @@ export function PlateScene({
 }: {
   src: string;
   size: [number, number];
-  /** Writable area of the plate: left, right, and the line the code sits on, in photo pixels. */
-  plate: { left: number; right: number; middle: number };
+  /** The plate's white field: its left, right, top and bottom edges, in photo pixels. */
+  plate: { left: number; right: number; top: number; bottom: number };
   code: string;
   label: string;
   className: string;
 }) {
   const [region, area, spot] = code.split('-');
   const width = plate.right - plate.left;
-  const fontSize = width / (code.length * CHAR_WIDTH);
+  const height = plate.bottom - plate.top;
   const centreX = (plate.left + plate.right) / 2;
+  const centreY = (plate.top + plate.bottom) / 2;
+  // As on a printed plate: region and area on the first line, the spot larger beneath them.
+  const headLength = width * 0.88;
+  const headSize = headLength / ((region.length + area.length + 2) * CHAR_WIDTH);
+  const spotSize = Math.min(headSize * 1.35, height * 0.42);
   const part = (index: number) => ({ '--part': index }) as CSSProperties;
   return (
     <div className={className}>
       <svg viewBox={`0 0 ${size[0]} ${size[1]}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={label}>
-        <g className="plate-zoom" style={{ transformOrigin: `${centreX}px ${plate.middle}px` }}>
+        <g className="plate-zoom" style={{ transformOrigin: `${centreX}px ${centreY}px` }}>
           <image href={src} width={size[0]} height={size[1]} />
-          <text
-            className="plate-code"
-            x={plate.left}
-            y={plate.middle + fontSize * 0.35}
-            fontSize={fontSize}
-            textLength={width}
-            lengthAdjust="spacing"
-          >
+          <text className="scene-plate-code" x={centreX - headLength / 2} y={plate.top + height * 0.4} fontSize={headSize} textLength={headLength} lengthAdjust="spacing">
             <tspan className="plate-part scene-part-region" style={part(0)}>
               {region}
             </tspan>
@@ -177,6 +175,8 @@ export function PlateScene({
             <tspan className="plate-part scene-part-dash" style={part(2)}>
               -
             </tspan>
+          </text>
+          <text className="scene-plate-code" x={centreX} y={plate.top + height * 0.85} fontSize={spotSize} textAnchor="middle">
             <tspan className="plate-part scene-part-spot" style={part(2)}>
               {spot}
             </tspan>

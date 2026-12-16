@@ -50,6 +50,7 @@
   --slate: #557391;
   --slate-dark: #2a4258;
   --slate-soft: #e8eef3;
+  --berry: #b4126a;
   --teal: #12b5a6;
   --teal-ink: #0b7a70;
 
@@ -570,6 +571,17 @@ textarea {
 .staging-notice {
   padding-left: max(var(--gutter), calc((100% - var(--content-width)) / 2));
   padding-right: max(var(--gutter), calc((100% - var(--content-width)) / 2));
+}
+
+/* On the homepage they follow the hero instead, whose text keeps close to the left edge on wide
+   screens, so the logo stands over the headline. */
+@media (min-width: 1024px) {
+  .page-shell:has(.live-hero) .chrome-public .site-bar-row,
+  .page-shell:has(.live-hero) .chrome-public .nav-cluster,
+  .page-shell:has(.live-hero) .staging-notice {
+    padding-left: max(var(--gutter), min(calc((100% - var(--content-width)) / 2), 6vw));
+    padding-right: max(var(--gutter), min(calc((100% - var(--content-width)) / 2), 6vw));
+  }
 }
 
 /* Public desktop: one bar, links inline on the right. */
@@ -1758,7 +1770,7 @@ dl dd {
 
 /* The spot's two halves, in their band colours where the homepage story reads them one at a time. */
 .code-part-row {
-  color: var(--slate-dark);
+  color: var(--berry);
 }
 
 .code-part-column {
@@ -1797,9 +1809,9 @@ dl dd {
   animation: plate-zoom 14s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
-.plate-code {
+.scene-plate-code {
   font-family: inherit;
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2100,7 +2112,9 @@ dl dd {
     grid-template-rows: auto minmax(0, 1fr);
     column-gap: 48px;
     min-height: min(860px, calc(100svh - var(--bar-height) - 40px));
-    padding-left: max(var(--gutter), calc((100% - var(--content-width)) / 2));
+    /* The map runs to the right edge, so on wide screens the text keeps close to the left edge
+       too instead of sitting on the content column with white space beside it. */
+    padding-left: max(var(--gutter), min(calc((100% - var(--content-width)) / 2), 6vw));
   }
 
   .live-hero-intro {
@@ -2202,11 +2216,11 @@ dl dd {
 }
 
 .leaflet-tooltip.map-note-row {
-  border-color: var(--slate-dark);
+  border-color: var(--berry);
 }
 
 .map-note-row b {
-  color: var(--slate-dark);
+  color: var(--berry);
 }
 
 .leaflet-tooltip.map-note-column {
@@ -2353,7 +2367,7 @@ dl dd {
 }
 
 .code-story-steps .is-shown .story-mark-row {
-  color: var(--slate);
+  color: var(--berry);
 }
 
 .code-story-steps .is-shown .story-mark-column {
@@ -3049,6 +3063,15 @@ dl dd {
   font-variant-numeric: tabular-nums;
 }
 
+/* The code sits on a white field, as on an enamel plate, so each part keeps its own colour
+   against the green. */
+.plate-face .plate-code,
+.plate-back-title {
+  padding: 2.4cqi 3cqi 1.4cqi;
+  border-radius: 1.6cqi;
+  background: var(--paper);
+}
+
 .plate-code > span {
   display: flex;
 }
@@ -3059,7 +3082,7 @@ dl dd {
 }
 
 .plate-code-spot {
-  font-size: 31cqi;
+  font-size: 29cqi;
   letter-spacing: 0.01em;
 }
 
@@ -3161,7 +3184,7 @@ dl dd {
 
 .plate-back-parts div {
   display: grid;
-  grid-template-columns: 24cqi minmax(0, 1fr);
+  grid-template-columns: 28cqi minmax(0, 1fr);
   gap: 3cqi;
   align-items: baseline;
   padding: 3.2cqi 0;
@@ -3169,7 +3192,10 @@ dl dd {
 }
 
 .plate-back-parts dt {
-  color: var(--paper);
+  justify-self: start;
+  padding: 0.8cqi 1.4cqi 0.4cqi;
+  border-radius: 1cqi;
+  background: var(--paper);
   font-size: 9cqi;
   font-weight: 800;
   line-height: 1;
@@ -3205,27 +3231,111 @@ dl dd {
   color: var(--ink-2);
 }
 
-/* The buildings stand on the footer's rule. The picture runs edge to edge at its own shape; on
-   narrow screens it is cropped around the cathedral, and past 1920px it stays that wide and fades
-   out at its sides. */
+/* The buildings stand on the footer's rule. The scene keeps the picture's shape, so the palms
+   stand on the same spots at every width: on narrow screens it stays 571px wide and is cropped
+   around the cathedral, and past 1920px it stops growing and fades out at its sides. */
 .skyline {
   margin-top: 72px;
+  overflow: hidden;
   border-bottom: 4px solid var(--green-ink);
 }
 
-.skyline img {
+.skyline-scene {
+  position: relative;
+  container-type: inline-size;
+  width: clamp(571px, 100%, 1920px);
+  margin-left: calc(min(0px, (100% - 571px) * 0.72) + max(0px, (100% - 1920px) / 2));
+  aspect-ratio: 2206 / 510;
+}
+
+.skyline-picture {
   display: block;
   width: 100%;
-  height: clamp(132px, 23.39vw, 450px);
-  object-fit: cover;
-  object-position: 72% 100%;
+  height: auto;
 }
 
 @media (min-width: 1924px) {
-  .skyline img {
-    max-width: 1920px;
-    margin: 0 auto;
+  .skyline-scene {
     mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
+  }
+}
+
+/* A palm is anchored at the foot of its trunk, --h tall. The crown's pivot, where the fronds meet,
+   sits on the top of the trunk. */
+.skyline-palm {
+  position: absolute;
+  bottom: 0;
+  left: var(--x);
+  width: 0;
+  height: var(--h);
+  pointer-events: none;
+}
+
+.skyline-palm img {
+  max-width: none;
+}
+
+.skyline-palm-trunk {
+  position: absolute;
+  bottom: 0;
+  left: calc(var(--h) * -0.0447);
+  width: calc(var(--h) * 0.0893);
+  height: calc(var(--h) * 0.67);
+  transform-origin: 50% 100%;
+}
+
+.skyline-palm-crown {
+  position: absolute;
+  bottom: calc(var(--h) * 0.545);
+  left: calc(var(--h) * -0.3255);
+  width: calc(var(--h) * 0.66);
+  height: calc(var(--h) * 0.44);
+  transform-origin: 50% 75%;
+}
+
+/* Once the skyline has risen, each palm is planted in turn: the trunk grows from the ground, the
+   crown opens on top of it, and then the fronds sway, each palm at its own pace. */
+.skyline-scene.is-seen .skyline-palm-trunk {
+  animation: palm-grow 0.8s cubic-bezier(0.22, 1, 0.36, 1) calc(1.1s + var(--i) * 0.22s) both;
+}
+
+.skyline-scene.is-seen .skyline-palm-crown {
+  animation:
+    palm-open 0.7s cubic-bezier(0.34, 1.4, 0.64, 1) calc(1.6s + var(--i) * 0.22s) both,
+    palm-sway var(--sway) calc(2.3s + var(--i) * 0.22s) infinite;
+}
+
+@keyframes palm-grow {
+  from {
+    scale: 1 0;
+  }
+}
+
+@keyframes palm-open {
+  from {
+    scale: 0;
+  }
+}
+
+/* One full swing, starting upright and moving fastest there, like a sine wave. */
+@keyframes palm-sway {
+  0% {
+    rotate: 0deg;
+    animation-timing-function: cubic-bezier(0.61, 1, 0.88, 1);
+  }
+
+  25% {
+    rotate: 2.6deg;
+    animation-timing-function: cubic-bezier(0.37, 0, 0.63, 1);
+  }
+
+  75% {
+    rotate: -2.6deg;
+    animation-timing-function: cubic-bezier(0.12, 0, 0.39, 0);
+  }
+
+  100% {
+    rotate: 0deg;
   }
 }
 
@@ -3233,6 +3343,64 @@ dl dd {
   max-width: calc(var(--content-width) + 2 * var(--gutter));
   margin: 0 auto;
   padding: 48px var(--gutter) 0;
+}
+
+/* The company's word to the people and the Government: what it built and what each of them
+   gets from it. The company's name is the one coloured phrase. */
+.home-offer {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 48px;
+  padding-bottom: 48px;
+  border-bottom: 1px solid var(--line);
+}
+
+.home-footer .home-offer-title {
+  max-width: 26ch;
+  color: var(--ink);
+  font-size: clamp(26px, 1.2vw + 18px, 36px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.home-offer-title b {
+  color: var(--green-ink);
+  font-weight: inherit;
+}
+
+.home-offer-lead {
+  max-width: 52ch;
+  color: var(--ink-2);
+  font-size: var(--text-body-lg);
+  line-height: 26px;
+}
+
+.home-offer-list {
+  display: grid;
+  gap: 24px;
+  margin: 8px 0 0;
+}
+
+.home-offer-list dt {
+  color: var(--ink);
+  font-size: var(--text-body);
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.home-offer-list dd {
+  max-width: 46ch;
+  margin: 4px 0 0;
+  color: var(--ink-2);
+  font-size: var(--text-body);
+  line-height: 22px;
+}
+
+@media (min-width: 900px) {
+  .home-offer-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 56px;
+  }
 }
 
 .home-footer-grid {
@@ -3324,7 +3492,7 @@ dl dd {
   line-height: 18px;
 }
 
-/* The service's name across the full content width: from the content edge it reaches 5.95em,
+/* The company's name across the full content width: from the content edge it reaches 4.69em,
    so the size is the content width divided by that. Letters gather from the right as the page reaches its end
    and lean away from a mouse pointer. */
 .giant-name {
@@ -3332,7 +3500,7 @@ dl dd {
   margin: 16px auto 0;
   padding: 0 var(--gutter) 0.22em;
   color: var(--green-ink);
-  font-size: calc((min(100cqi, var(--content-width) + 2 * var(--gutter)) - 2 * var(--gutter)) / 5.95);
+  font-size: calc((min(100cqi, var(--content-width) + 2 * var(--gutter)) - 2 * var(--gutter)) / 4.69);
   font-weight: 650;
   line-height: 0.82;
   letter-spacing: -0.05em;

@@ -296,7 +296,7 @@ export function LiveCodeMap({ apiBaseUrl }: { apiBaseUrl: string }) {
     <section className="live-hero" aria-labelledby="live-hero-title">
       <div className="live-hero-intro">
         <h1 id="live-hero-title">Every place in Equatorial Guinea has a code</h1>
-        <p className="live-hero-lead">Type a code, tap the map or use your location. A code names one 5 m square; it becomes an address once a request for it passes review.</p>
+        <p className="live-hero-lead">Type a code, tap the map, or let your phone find where you are. Each code names one 5&nbsp;m square, and you can register yours as your address.</p>
         <form className="live-check" onSubmit={submit} role="search" aria-label="Check an address code">
           <label htmlFor="live-code">Address code</label>
           <div className="live-check-row">
@@ -354,41 +354,41 @@ export function LiveCodeMap({ apiBaseUrl }: { apiBaseUrl: string }) {
               <span className="code-part-spot">{selection.spot}</span>
             </p>
             <p className="live-readout-source">
-              {source === 'tour' ? 'An example code, read part by part.' : source === 'typed' ? 'The code you typed, found on the map.' : source === 'tap' ? 'The code of the square you tapped.' : 'The code of the square you are standing in.'}
+              {source === 'tour' ? "Here's an example, read one part at a time." : source === 'typed' ? "Here's the code you typed, on the map." : source === 'tap' ? 'This is the code of the square you tapped.' : "This is the code of the square you're standing in."}
             </p>
             <ol className="live-notes">
               <li className={step('region')}>
                 <span className="live-note-key code-part-region">{selection.region}</span>
                 <span>
-                  The {REGION_NAMES[selection.region]} grid. The country has three: BI Bioko, RM Río Muni and AN Annobón.
+                  You&apos;re on the {REGION_NAMES[selection.region]} grid, one of three: BI Bioko, RM Río Muni and AN Annobón.
                 </span>
               </li>
               <li className={step('area')}>
                 <span className="live-note-key code-part-area">{selection.area}</span>
-                <span>One 500 m area of the {REGION_NAMES[selection.region]} grid. Four letters name it.</span>
+                <span>These four letters name one 500&nbsp;m area of that grid.</span>
               </li>
               <li className={step('spot')}>
                 <span className="live-note-key code-part-spot">{selection.spot}</span>
                 <span>
-                  Row {selection.spot.slice(0, 2)} from the south and column {selection.spot.slice(2)} from the west inside the area. Together they name one 5 m square.
+                  Row {selection.spot.slice(0, 2)} counting from the south, column {selection.spot.slice(2)} from the west. Where they cross is one 5&nbsp;m square.
                 </span>
               </li>
               <li className={stage === 'status' ? 'is-current' : 'is-waiting'}>
                 <span className="live-note-key">Register</span>
                 <span>
-                  {registry.state === 'loading' || registry.state === 'idle' ? 'Checking the register.' : null}
+                  {registry.state === 'loading' || registry.state === 'idle' ? 'Looking it up in the register.' : null}
                   {registry.state === 'published' ? (
                     <>
-                      Published address: {registry.label}
+                      This is a published address: {registry.label}
                       {registry.place ? `, ${registry.place}` : ''}. <a href={`/issue?code=${encodeURIComponent(selection.code)}`}>Open the record</a>
                     </>
                   ) : null}
                   {registry.state === 'none' ? (
                     <>
-                      No published address yet. The square has its code from the map; it becomes an address once a request for it passes review. <a href="/geotag">Register a location</a>
+                      Nobody has registered an address here yet. If this is your entrance, register it and an officer will review it. <a href="/geotag">Register a location</a>
                     </>
                   ) : null}
-                  {registry.state === 'error' ? 'The register did not answer. The code itself comes from the map and still holds.' : null}
+                  {registry.state === 'error' ? "We couldn't reach the register just now. The code comes from the map, so it's still right." : null}
                 </span>
               </li>
             </ol>

@@ -1,7 +1,7 @@
 'use client';
 
 import { motion, useInView, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform, type MotionValue } from 'motion/react';
-import { useRef } from 'react';
+import { useRef, type CSSProperties } from 'react';
 
 import { ease } from '../../lib/motion';
 import { useReducedMotion } from '../../lib/use-reduced-motion';
@@ -49,9 +49,20 @@ function FlagMotto() {
   );
 }
 
+// The skyline picture's shape. Palms stand at fractions of its width, their height a fraction of
+// its height, so they keep their spots at every screen width.
+const SKYLINE_ASPECT = 2206 / 510;
+const PALMS = [
+  { x: 19.4, height: 40, crown: 'palm-crown', sway: 5.6 },
+  { x: 35.9, height: 33, crown: 'palm-crown-b', sway: 4.8 },
+  { x: 56.4, height: 39, crown: 'palm-crown', sway: 6.2 },
+  { x: 88.3, height: 35, crown: 'palm-crown-b', sway: 5.2 },
+];
+
 /**
  * Malabo's waterfront under Pico Basilé, with the twin spires of the cathedral. It rises out of the
- * footer's rule the first time it comes into view.
+ * footer's rule the first time it comes into view, then the palms grow along the waterfront and
+ * sway in the wind.
  */
 function Skyline() {
   const reduce = useReducedMotion();
@@ -59,17 +70,25 @@ function Skyline() {
   const seen = useInView(ref, { once: true, amount: 0.4 });
   return (
     <div ref={ref} className="skyline">
-      <motion.img
-        src="/images/home-footer-malabo.webp"
-        alt=""
-        width={2172}
-        height={508}
-        loading="lazy"
-        decoding="async"
+      <motion.div
+        key={String(reduce)}
+        className={seen ? 'skyline-scene is-seen' : 'skyline-scene'}
         initial={reduce ? false : { clipPath: 'inset(100% 0 0 0)' }}
         animate={seen || reduce ? { clipPath: 'inset(0% 0 0 0)' } : undefined}
         transition={{ duration: 1.2, ease: ease.settle }}
-      />
+      >
+        <img className="skyline-picture" src="/images/home-footer-malabo.webp" alt="" width={2206} height={510} loading="lazy" decoding="async" />
+        {PALMS.map((palm, index) => (
+          <span
+            key={palm.x}
+            className="skyline-palm"
+            style={{ '--x': `${palm.x}%`, '--h': `${palm.height / SKYLINE_ASPECT}cqi`, '--i': index, '--sway': `${palm.sway}s` } as CSSProperties}
+          >
+            <img className="skyline-palm-trunk" src="/images/footer/palm-trunk.svg" alt="" loading="lazy" />
+            <img className="skyline-palm-crown" src={`/images/footer/${palm.crown}.svg`} alt="" loading="lazy" />
+          </span>
+        ))}
+      </motion.div>
     </div>
   );
 }
@@ -114,7 +133,7 @@ function Letter({ char, progress, index, pointer }: { char: string; progress: Mo
   );
 }
 
-/** The service's name across the full width, cut by the bottom of the page. */
+/** The company's name across the full width, cut by the bottom of the page. */
 function GiantName({ text }: { text: string }) {
   const ref = useRef<HTMLParagraphElement>(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start end', 'end end'] });
@@ -143,15 +162,31 @@ const SERVICES = [
 ];
 
 /**
- * Homepage foot: Malabo's skyline, the coat of arms over the national motto it carries, the
- * public services, the sources, and the company signature. The service's name appears once, set
- * large at the very bottom.
+ * Homepage foot: Malabo's skyline, the company's word to the people and the Government, the coat
+ * of arms over the national motto it carries, the public services, the sources, and the company
+ * signature. The company's name is set large at the very bottom.
  */
 export function HomeFooter() {
   return (
     <footer className="home-footer">
       <Skyline />
       <div className="home-footer-inner">
+        <section className="home-offer" aria-labelledby="offer-title">
+          <h2 id="offer-title" className="home-offer-title">
+            From <b>BeCoreOps</b> to the people and Government of Equatorial Guinea
+          </h2>
+          <p className="home-offer-lead">We built EG Addressing so every entrance in the country can have an address, whether its street has a name or not.</p>
+          <dl className="home-offer-list">
+            <div>
+              <dt>For residents</dt>
+              <dd>Register your entrance from your phone. Once an officer approves it, you have an address you can give to anyone.</dd>
+            </div>
+            <div>
+              <dt>For the Government</dt>
+              <dd>One national register of addresses, and the tools your officers use to check every request before it&apos;s published.</dd>
+            </div>
+          </dl>
+        </section>
         <div className="home-footer-grid">
           <div className="home-footer-brand">
             <Emblem height={72} />
@@ -177,7 +212,7 @@ export function HomeFooter() {
           <BeCoreOpsSignature height={18} />
         </div>
       </div>
-      <GiantName text="EG Addressing" />
+      <GiantName text="BeCoreOps" />
     </footer>
   );
 }

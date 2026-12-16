@@ -148,8 +148,8 @@ export function ProblemSection() {
           <h2 id="problem-title">Most streets have no name</h2>
         </Reveal>
         <p>
-          Of the {STREET_KM.toLocaleString('en')} km of residential streets on the open map of Equatorial Guinea, {NAMED_KM} km have a name. With no street to number,
-          a house needs another way to be found. The code names the spot itself.
+          The open map of Equatorial Guinea has {STREET_KM.toLocaleString('en')} km of residential streets, and only {NAMED_KM} km of them have a name. You can&apos;t number
+          houses on a street that has no name, so we give the spot itself a code.
         </p>
         <figure className="street-bar">
           <div className="street-bar-track" role="img" aria-label={`${NAMED_KM} of ${STREET_KM.toLocaleString('en')} km of residential streets have a name`}>
@@ -171,9 +171,9 @@ export function ProblemSection() {
         alt="A quiet junction where two paved lanes meet, with a row of similar white-walled houses and metal gates and no street sign or house number"
         size={[1536, 1024]}
         notes={[
-          { x: 1390, y: 640, text: 'A street with no name', detail: 'No sign at the corner, and none on the map.' },
-          { x: 783, y: 520, text: 'A gate with no number', detail: 'Nothing at the entrance says which house it is.' },
-          { x: 455, y: 375, text: 'Which house is it?', detail: 'A row of houses that look alike, and no way to tell them apart.' },
+          { x: 1390, y: 640, text: 'A street with no name', detail: 'No sign at the corner, and nothing on the map either.' },
+          { x: 783, y: 520, text: 'A gate with no number', detail: 'You could stand at the right gate and never know it.' },
+          { x: 455, y: 375, text: 'Which house is it?', detail: 'They all look alike, and nothing tells you which is which.' },
         ]}
       />
     </section>
@@ -182,10 +182,10 @@ export function ProblemSection() {
 
 const FIXES = [
   {
-    today: 'Directions go by landmarks: the blue gate after the pharmacy.',
+    today: 'You give directions by landmarks: the blue gate after the pharmacy.',
     fix: (
       <>
-        The house is one code,{' '}
+        You give one code,{' '}
         <span className="fix-code">
           <span className="code-part-region">BI</span>
           <span className="code-part-dash">-</span>
@@ -193,12 +193,12 @@ const FIXES = [
           <span className="code-part-dash">-</span>
           <span className="code-part-spot">6847</span>
         </span>
-        , the same for everyone who reads it.
+        , and everyone who reads it finds the same house.
       </>
     ),
   },
-  { today: 'Without a street name there is nothing to number.', fix: 'The grid needs no street. Every 5 m square in the country already has a code.' },
-  { today: 'Nothing at the gate says which house it is.', fix: 'An approved address goes on a plate at the gate, and its QR code opens the public check.' },
+  { today: "With no street name, there's nothing to put a number on.", fix: "The grid doesn't need streets. It covers the whole country in 5\u00a0m squares." },
+  { today: 'Nothing at the gate says which house it is.', fix: 'A plate at the gate shows the code. Scan its QR code to check the address in the public register.' },
 ];
 
 /** What the code changes, set against how a place is found today. */
@@ -252,7 +252,7 @@ export function NeighboursSection() {
         <Reveal>
           <h2 id="neighbours-title">Next door has its own code</h2>
         </Reveal>
-        <p>These three gates stand about 10 m apart in the same row of squares, so only the column changes: 45, 47, 49.</p>
+        <p>These three gates sit about 10&nbsp;m apart on the same row of squares. Walk from one to the next and only the column changes: 45, 47, 49.</p>
       </div>
       <div ref={frame} className={`home-neighbours-frame${seen ? ' is-seen' : ''}`}>
         <GateScene className="home-neighbours-scene" {...NEIGHBOURS} view={[860, 380, 1060, 560]} align="xMidYMid" origin={[1460, 680]} fontSize={30} />
@@ -264,25 +264,25 @@ export function NeighboursSection() {
 const JOURNEY = [
   {
     title: 'Stand at the entrance',
-    body: 'The resident, or an agent with them, opens Register a location at the gate. The phone adds its GPS reading and how sure it is.',
+    body: 'At your gate, on your own or with an agent, open Register a location. Your phone adds its GPS reading and how accurate it is.',
     photo: {
       src: '/images/home-step-capture.webp',
-      alt: 'A woman looks at her phone while standing beside the white gate of a house',
+      alt: 'A woman holding her phone points at the white gate of a house',
       notes: [
-        { x: 568, y: 385, text: 'GPS reading from the phone', detail: 'Taken at the gate, with its accuracy in metres.' },
-        { x: 1250, y: 560, text: 'The entrance gets the code', detail: 'The code names the 5 m square the gate stands in.' },
+        { x: 773, y: 500, text: 'GPS from her phone', detail: 'Taken right where she stands.' },
+        { x: 1338, y: 304, text: 'This gate gets the code', detail: 'The code names the 5\u00a0m square the gate stands in.' },
       ],
     },
   },
   {
     title: 'An officer checks it',
-    body: 'An authorized officer compares the point, the entrance photo and the details, and visits the place when the evidence is not enough.',
+    body: "An authorized officer compares your GPS point, your entrance photo and your details. If that isn't enough, they come and see the place.",
     photo: {
       src: '/images/home-step-review.webp',
       alt: 'A field officer photographs the entrance gate of a house with a tablet',
       notes: [
-        { x: 640, y: 420, text: 'Entrance photo for the record', detail: 'Attached to the request as evidence.' },
-        { x: 1160, y: 480, text: 'Checked against the GPS point', detail: 'The photo has to match the place the phone reported.' },
+        { x: 640, y: 420, text: 'A photo of the entrance', detail: 'It goes into the request as proof.' },
+        { x: 1160, y: 480, text: 'Matched to the GPS point', detail: 'The photo has to show the place the phone reported.' },
       ],
     },
   },
@@ -297,7 +297,7 @@ export function JourneySection() {
             <LocalizedText k="homeWorkflowTitle" />
           </h2>
         </Reveal>
-        <p>Any square has a code. An address is a code the register has checked and published for one entrance.</p>
+        <p>A code on its own is just a spot on the map. It becomes your address once the register has checked it and published it for your entrance.</p>
       </div>
       <ol className="home-journey-steps">
         {JOURNEY.map((step, index) => (
@@ -317,7 +317,7 @@ export function JourneySection() {
             className="home-workflow-photo"
             src="/images/home-gate.webp"
             size={[1536, 1024]}
-            plate={{ left: 690, right: 770, middle: 361 }}
+            plate={{ left: 680, right: 776, top: 356, bottom: 412 }}
             code="RM-PEVE-1160"
             label="A garden gate with the address code RM-PEVE-1160 on the plate beside it"
           />
@@ -326,7 +326,7 @@ export function JourneySection() {
               3
             </span>
             <h3>The code is published</h3>
-            <p>Once approved, the code is the entrance&apos;s address in the register, and it can go on a plate at the gate.</p>
+            <p>Once it&apos;s approved, that code is your entrance&apos;s official address. It&apos;s in the public register, and it can go on the plate by your gate.</p>
           </div>
         </li>
       </ol>

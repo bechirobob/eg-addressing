@@ -55,7 +55,7 @@ const STEPS: Step[] = [
     key: 'grids',
     title: 'Three grids cover the country',
     body: [
-      'Bioko, Río Muni and Annobón each have their own grid. The first two letters of a code say which one: ',
+      "Bioko, Río Muni and Annobón each get their own grid. The first two letters tell you which one you're on: ",
       { mark: 'BI', part: 'region' },
       ', ',
       { mark: 'RM', part: 'region' },
@@ -73,7 +73,7 @@ const STEPS: Step[] = [
   {
     key: 'areas',
     title: 'Each grid is cut into 500\u00a0m areas',
-    body: ['The Bioko grid is cut into squares 500\u00a0m wide. Each one has its own ', { mark: 'four-letter name', part: 'area' }, '.'],
+    body: ['We cut the Bioko grid into squares 500\u00a0m wide, and each one gets its own ', { mark: 'four-letter name', part: 'area' }, '.'],
     show: (drawing, map, still) => {
       drawing.fly(() => map.flyTo(EXAMPLE_CENTRE, 14, { duration: 1.4, animate: !still }), { centre: EXAMPLE_CENTRE, zoom: 14 });
     },
@@ -87,7 +87,7 @@ const STEPS: Step[] = [
   {
     key: 'area',
     title: 'Four letters name one area',
-    body: [{ mark: EXAMPLE.area, part: 'area' }, ' is this square. Inside it, a hundred rows and a hundred columns of 5\u00a0m squares, 10,000 in all.'],
+    body: [{ mark: EXAMPLE.area, part: 'area' }, " is this one. Inside it sit a hundred rows and a hundred columns of 5\u00a0m squares. That's 10,000 spots."],
     show: (drawing, map, still) => {
       areaWithSquares(drawing, true);
       fit(drawing, map, areaOutline(EXAMPLE), still);
@@ -96,7 +96,7 @@ const STEPS: Step[] = [
   {
     key: 'row',
     title: 'Two digits count the row',
-    body: [{ mark: EXAMPLE.spot.slice(0, 2), part: 'row' }, ': the 69th row of squares counting from the south edge of the area, starting at 00.'],
+    body: [{ mark: EXAMPLE.spot.slice(0, 2), part: 'row' }, " is the row. Count up from the south edge of the area, starting at 00, and it's the 69th."],
     show: (drawing, map, still) => {
       areaWithSquares(drawing, false);
       fit(drawing, map, areaOutline(EXAMPLE), still);
@@ -106,7 +106,7 @@ const STEPS: Step[] = [
   {
     key: 'column',
     title: 'Two digits count the column',
-    body: [{ mark: EXAMPLE.spot.slice(2), part: 'column' }, ': the 48th column counting from the west edge, again starting at 00.'],
+    body: [{ mark: EXAMPLE.spot.slice(2), part: 'column' }, " is the column. Count across from the west edge, again from 00, and it's the 48th."],
     show: (drawing, map, still) => {
       areaWithSquares(drawing, false);
       drawing.band(EXAMPLE, 'row', false);
@@ -117,7 +117,7 @@ const STEPS: Step[] = [
   {
     key: 'spot',
     title: 'Where they cross is the spot',
-    body: ['Row 68, column 47: one square, 5\u00a0m on each side. ', { code: EXAMPLE }, ' names that square and no other.'],
+    body: ['Where row 68 meets column 47 you get one square, 5\u00a0m on each side. ', { code: EXAMPLE }, ' names that square and nothing else.'],
     show: (drawing, map, still) => {
       drawing.grid(EXAMPLE, 1);
       drawing.band(EXAMPLE, 'row', false);
@@ -277,7 +277,7 @@ export function CodeStory() {
     <section className="code-story" aria-labelledby="code-story-title">
       <div className="code-story-head">
         <h2 id="code-story-title">How a code is read</h2>
-        <p>{keepCodes('Each part of a code narrows the place down, left to right. Follow BI-CNZA-6847 from the whole country to one square.')}</p>
+        <p>{keepCodes("Read a code from left to right and each part narrows the place down. Let's follow BI-CNZA-6847 from the whole country to one square.")}</p>
       </div>
       <div className="code-story-body">
         <div className="code-story-map-frame">

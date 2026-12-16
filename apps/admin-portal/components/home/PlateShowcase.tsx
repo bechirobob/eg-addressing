@@ -180,8 +180,8 @@ export function PlateShowcase() {
           <h2 id="showcase-title">How it works</h2>
         </Reveal>
         <p>
-          Pick a region or a town. While the map flies there, the plate reads the code of the 5&nbsp;m square at its centre, and it settles on a real square in that town.
-          Its QR code opens the public check for that square.
+          Pick a region or a town. As the map flies there, the plate keeps reading the code of the 5&nbsp;m square in the middle, then stops on a real square in that
+          town. Scan its QR code and it opens that square&apos;s public check.
         </p>
       </div>
 
@@ -242,7 +242,7 @@ export function PlateShowcase() {
           <div className="plate-holder">
             <AddressPlate place={place} feed={feed} ready={seen} flipped={flipped} onFlip={() => setFlipped((value) => !value)} />
           </div>
-          <p className="showcase-plate-hint">{flipped ? 'Press the plate to see its front again.' : 'Press the plate to see how its code reads.'}</p>
+          <p className="showcase-plate-hint">{flipped ? 'Press it again to turn it back.' : 'Press the plate to turn it over and see what each part means.'}</p>
         </div>
       </div>
     </section>

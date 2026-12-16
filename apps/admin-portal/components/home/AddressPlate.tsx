@@ -83,12 +83,12 @@ function useReading(feed: PlateFeed) {
  * Characters in fixed slots. They rise into place the first time the plate is seen; after that a
  * character changes the moment the square under the map does, with nothing animating in the way.
  */
-function Slots({ text, className, shown, delay }: { text: string; className: string; shown: boolean; delay: number }) {
+function Slots({ text, className, parts, shown, delay }: { text: string; className: string; parts: string[]; shown: boolean; delay: number }) {
   const reduce = useReducedMotion();
   return (
     <span className={className}>
       {Array.from(text).map((char, index) => (
-        <span key={index} className="plate-slot">
+        <span key={index} className={`plate-slot ${parts[index] ?? ''}`}>
           <motion.span
             initial={reduce ? false : { y: '110%' }}
             animate={{ y: shown ? '0%' : '110%' }}
@@ -102,13 +102,16 @@ function Slots({ text, className, shown, delay }: { text: string; className: str
   );
 }
 
+/** The colour class of each character of a code, so every part keeps its colour on the plate. */
+const CHARACTER_PARTS = ['region', 'region', 'dash', 'area', 'area', 'area', 'area', 'dash', 'spot', 'spot', 'spot', 'spot'].map((part) => `code-part-${part}`);
+
 function PlateCode({ feed, shown }: { feed: PlateFeed; shown: boolean }) {
   const { code } = useReading(feed);
   const text = code ?? NO_CODE;
   return (
     <p className="plate-code">
-      <Slots className="plate-code-head" text={text.slice(0, 8)} shown={shown} delay={0.35} />
-      <Slots className="plate-code-spot" text={text.slice(8)} shown={shown} delay={0.6} />
+      <Slots className="plate-code-head" text={text.slice(0, 8)} parts={CHARACTER_PARTS.slice(0, 8)} shown={shown} delay={0.35} />
+      <Slots className="plate-code-spot" text={text.slice(8)} parts={CHARACTER_PARTS.slice(8)} shown={shown} delay={0.6} />
     </p>
   );
 }
@@ -169,18 +172,24 @@ function PlateBack({ place }: { place: Place }) {
   const decoded = decodeLocationCode(place.code);
   if (!decoded) return null;
   const rows = [
-    { part: decoded.region, meaning: `The ${REGION_NAMES[decoded.region]} grid, one of the country's three` },
-    { part: decoded.area, meaning: 'One 500 m area of that grid' },
-    { part: decoded.spot.slice(0, 2), meaning: 'The row of 5 m squares, counted from the south edge of the area' },
-    { part: decoded.spot.slice(2), meaning: 'The column, counted from the west edge' },
+    { part: decoded.region, kind: 'region', meaning: `The ${REGION_NAMES[decoded.region]} grid, one of the country's three` },
+    { part: decoded.area, kind: 'area', meaning: 'One 500 m area of that grid' },
+    { part: decoded.spot.slice(0, 2), kind: 'row', meaning: 'The row of 5 m squares, counted from the south edge of the area' },
+    { part: decoded.spot.slice(2), kind: 'column', meaning: 'The column, counted from the west edge' },
   ];
   return (
     <div className="plate-face plate-back">
-      <p className="plate-back-title">{place.code}</p>
+      <p className="plate-back-title">
+        <span className="code-part-region">{decoded.region}</span>
+        <span className="code-part-dash">-</span>
+        <span className="code-part-area">{decoded.area}</span>
+        <span className="code-part-dash">-</span>
+        <span className="code-part-spot">{decoded.spot}</span>
+      </p>
       <dl className="plate-back-parts">
         {rows.map((row) => (
           <div key={row.part + row.meaning}>
-            <dt>{row.part}</dt>
+            <dt className={`code-part-${row.kind}`}>{row.part}</dt>
             <dd>{row.meaning}</dd>
           </div>
         ))}
