@@ -1,0 +1,16 @@
+# Imported inside the pilot's site block (eg-addressing.51.195.20.137.sslip.io in /etc/caddy/Caddyfile)
+# to serve the registry console demonstration under /dashboard on the pilot's own address. Read only
+# at the edge and kept out of search engines. The only cookie passed on is the console's own language
+# choice, so the pilot's session and CSRF cookies never reach it.
+handle /dashboard* {
+	@write not method GET HEAD
+	header @write Allow "GET, HEAD"
+	respond @write 405
+	header X-Robots-Tag "noindex, nofollow"
+	map {http.request.header.Cookie} {dashboard_cookie} {
+		~(?:^|;\s*)(registry_locale=(?:en|es))(?:;|$) "${1}"
+		default ""
+	}
+	request_header Cookie {dashboard_cookie}
+	reverse_proxy 127.0.0.1:3142
+}

@@ -5,8 +5,11 @@ no database, network, image build or secret with the pilot stack (`eg-addressing
 projects on the same host. Nothing in it is a real address, person or decision, and it never
 connects to a registry authority.
 
-Public URL: https://registry-demo.51.195.20.137.sslip.io (read only: Caddy passes GET and HEAD,
-refuses everything else with 405, and sends `X-Robots-Tag: noindex, nofollow`).
+Public URL: https://eg-addressing.51.195.20.137.sslip.io/dashboard, on the pilot's own address (read
+only: Caddy passes GET and HEAD, refuses everything else with 405, sends
+`X-Robots-Tag: noindex, nofollow`, and strips every cookie but the console's own `registry_locale`).
+The console is built with `NEXT_PUBLIC_BASE_PATH=/dashboard`. The old name,
+https://registry-demo.51.195.20.137.sslip.io, redirects there.
 
 ## Layout on the host
 
@@ -22,7 +25,8 @@ refuses everything else with 405, and sends `X-Robots-Tag: noindex, nofollow`).
 | `app-src/` | Synced source tree, with Linux `node_modules` installed in the runtime image |
 | `app/.next/standalone` | Console build, mounted read only into `console` |
 | `sim-runtime/` | Simulator runtime (TypeScript, the location code engine, the `pg` driver), mounted read only into `sim` |
-| `/etc/caddy/eg-addressing-demo.caddy` | Edge site, imported at the end of `/etc/caddy/Caddyfile` |
+| `/etc/caddy/eg-addressing-dashboard-route.caddy` | The `/dashboard` route, imported inside the pilot's site block in `/etc/caddy/Caddyfile` |
+| `/etc/caddy/eg-addressing-demo.caddy` | Redirect from the old `registry-demo` name, imported at the end of `/etc/caddy/Caddyfile` |
 
 Services:
 
@@ -32,7 +36,8 @@ Services:
 - `console`: role `console_reader` (SELECT only, read-only transactions, 8 s statement timeout),
   published on `127.0.0.1:3142` for Caddy.
 
-Both Node services run on the existing `eg-census-web:latest` image, read-only root, all
+Both Node services run on `eg-addressing-demo-runtime:node-26.15.0`, a Node image tagged for this
+project so census rebuilds never change it; read-only root, all
 capabilities dropped, memory capped (384 MB sim, 640 MB console, 768 MB database).
 
 ## Routine tasks
@@ -40,7 +45,7 @@ capabilities dropped, memory capped (384 MB sim, 640 MB console, 768 MB database
 Deploy a console change (from `demo/registry-console`):
 
 ```sh
-rsync -a --delete --exclude node_modules --exclude .next --exclude '.env*' --exclude deploy ./ BenjiSSH:projects/eg-addressing-demo/app-src/
+rsync -a --delete --exclude node_modules --exclude .next --exclude '.env*' --exclude deploy --exclude .impeccable ./ BenjiSSH:projects/eg-addressing-demo/app-src/
 ssh BenjiSSH 'cd ~/projects/eg-addressing-demo && ./build-console.sh && docker compose -f compose.yaml restart console'
 ```
 
@@ -60,7 +65,7 @@ Check health:
 
 ```sh
 docker ps --format '{{.Names}} {{.Status}}' | grep eg-addressing-demo
-curl -s https://registry-demo.51.195.20.137.sslip.io/api/live | head -c 200
+curl -s https://eg-addressing.51.195.20.137.sslip.io/dashboard/api/live | head -c 200
 ```
 
 `heartbeat` in `/api/live` should be a few seconds old.
@@ -79,5 +84,6 @@ The seed refuses to run against a database that already has records.
 ## Removing it
 
 `docker compose -f compose.yaml down -v` removes the containers and the database volume. Then remove
-the import line and `/etc/caddy/eg-addressing-demo.caddy`, validate and reload Caddy, and delete
+both import lines, `/etc/caddy/eg-addressing-dashboard-route.caddy` and
+`/etc/caddy/eg-addressing-demo.caddy`, validate and reload Caddy, and delete
 `~/projects/eg-addressing-demo`.

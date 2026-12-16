@@ -3,9 +3,11 @@
 # the files stay ours), then swaps it into app/ whole. The console container mounts
 # app/.next/standalone read only; restart it afterwards.
 set -eu
+# The console is served under /dashboard on the pilot host; the prefix is fixed at build time.
+BASE_PATH="${NEXT_PUBLIC_BASE_PATH:-/dashboard}"
 cd "$(dirname "$0")"
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e NEXT_TELEMETRY_DISABLED=1 \
-  -v "$PWD/app-src:/src" -w /src eg-census-web:latest \
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e NEXT_TELEMETRY_DISABLED=1 -e NEXT_PUBLIC_BASE_PATH="$BASE_PATH" \
+  -v "$PWD/app-src:/src" -w /src eg-addressing-demo-runtime:node-26.15.0 \
   sh -c 'if [ ! -d node_modules/next ]; then npm ci --include=dev --no-audit --no-fund; fi && npm run build'
 out=app.new
 rm -rf "$out"

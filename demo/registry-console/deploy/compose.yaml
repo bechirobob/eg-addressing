@@ -45,7 +45,7 @@ services:
       retries: 20
 
   sim:
-    image: eg-census-web:latest
+    image: eg-addressing-demo-runtime:node-26.15.0
     restart: unless-stopped
     working_dir: /demo
     command: ["node", "sim/run.ts", "live"]
@@ -71,7 +71,7 @@ services:
     pids_limit: 64
 
   console:
-    image: eg-census-web:latest
+    image: eg-addressing-demo-runtime:node-26.15.0
     restart: unless-stopped
     working_dir: /demo
     command: ["node", "server.js"]
@@ -93,7 +93,7 @@ services:
     mem_limit: 640m
     pids_limit: 128
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/dashboard/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 30s
       timeout: 8s
       retries: 3
