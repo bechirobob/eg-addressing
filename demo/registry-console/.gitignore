@@ -1,3 +1,9 @@
 # Local design-tool records and throwaway scripts stay out of the repository.
 .impeccable/
 .scratch/
+
+# The repository root ignores runtime data/ folders and loose PNG screenshots; the console's
+# data-access modules and its app icons are source, so bring them back.
+!src/lib/data/
+!public/icon.png
+!public/apple-icon.png

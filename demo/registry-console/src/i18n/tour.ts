@@ -82,7 +82,7 @@ export const tourText: Record<"en" | "es", TourText> = {
       },
       "overview-gauges": {
         title: "How well the service is working",
-        body: "Four dials, each a share out of 100. The needle shows now, and the small black mark shows where it stood **30 days earlier**, so the direction is easy to read.\n\nWatch **field points within 5 m** most closely. A code's square is 5 m wide, so a looser GPS fix can name the neighbour's square.",
+        body: "Four meters, each a share out of 100. The lit bars show where it stands now and the black mark shows where it stood **30 days earlier**. The figure on the right says how fast it moved.\n\nWatch **field points within 5 m** most closely. A code's square is 5 m wide, so a looser GPS fix can name the neighbour's square.",
       },
       "overview-line": {
         title: "Where the register is heading",
@@ -118,7 +118,7 @@ export const tourText: Record<"en" | "es", TourText> = {
       },
       "field-figures": {
         title: "Field visits",
-        body: "An agent goes to the gate, fixes its position by GPS and photographs it. These figures show visits waiting for an agent, agents on site now, visits done today and **visits to repeat**.\n\nA visit is repeated when its evidence fails the check.",
+        body: "An agent goes to the gate, fixes its position by GPS and photographs it. On the left, every open visit by where it stands. A [[red]] red bar is a **visit to repeat**, because its evidence failed the check.\n\nOn the right, **today's pace**: visits captured in each hour, set against yesterday at the same time.",
       },
       "review-queue": {
         title: "Evidence review",
@@ -197,7 +197,7 @@ export const tourText: Record<"en" | "es", TourText> = {
       },
       "overview-gauges": {
         title: "Cómo funciona el servicio",
-        body: "Cuatro indicadores, cada uno una proporción sobre 100. La aguja marca el valor actual y la pequeña marca negra, el de **hace 30 días**, así se ve enseguida hacia dónde va.\n\nVigile sobre todo los **puntos de campo a menos de 5 m**. El cuadrado de un código mide 5 m, así que una posición GPS menos precisa puede nombrar el cuadrado del vecino.",
+        body: "Cuatro medidores, cada uno una proporción sobre 100. Las barras encendidas marcan el valor actual y la marca negra, el de **hace 30 días**. La cifra de la derecha dice cuánto se ha movido.\n\nVigile sobre todo los **puntos de campo a menos de 5 m**. El cuadrado de un código mide 5 m, así que una posición GPS menos precisa puede nombrar el cuadrado del vecino.",
       },
       "overview-line": {
         title: "Hacia dónde va el registro",
@@ -233,7 +233,7 @@ export const tourText: Record<"en" | "es", TourText> = {
       },
       "field-figures": {
         title: "Visitas de campo",
-        body: "Un agente va hasta la puerta, fija su posición con GPS y la fotografía. Estas cifras muestran las visitas que esperan agente, los agentes en el terreno, las visitas hechas hoy y las **visitas que hay que repetir**.\n\nUna visita se repite cuando sus pruebas no superan la revisión.",
+        body: "Un agente va hasta la puerta, fija su posición con GPS y la fotografía. A la izquierda, cada visita abierta según dónde está. Una barra [[red]] roja es una **visita que hay que repetir**, porque sus pruebas no superaron la revisión.\n\nA la derecha, **el ritmo de hoy**: visitas capturadas en cada hora, frente a ayer a la misma hora.",
       },
       "review-queue": {
         title: "Revisión de pruebas",

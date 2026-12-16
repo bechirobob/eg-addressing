@@ -2,14 +2,14 @@ import { RefLink } from "@/components/registry/code";
 import { Empty } from "@/components/registry/facts";
 import { StateTag } from "@/components/registry/state-tag";
 import { TimeAgo, Wait } from "@/components/registry/time";
-import { KeyFigure, KeyFigures } from "@/components/ui/key-figures";
 import { Page, PageHeader } from "@/components/ui/page";
 import { countText } from "@/components/registry/pager";
 import { Panel, PanelTitle } from "@/components/ui/panel";
+import { BarList, SplitBar } from "@/components/ui/progress";
 import { RowList } from "@/components/ui/row-list";
 import { ViewAll } from "@/components/ui/view-all";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { fill, formatNumber } from "@/i18n/config";
+import { fill, formatNumber, formatShare } from "@/i18n/config";
 import { getDict } from "@/i18n/server";
 import { reviewQueue } from "@/lib/data/work";
 
@@ -19,20 +19,50 @@ export default async function ReviewPage() {
   const [{ t, locale }, data] = await Promise.all([getDict(), reviewQueue()]);
   const r = t.review;
   const n = (v: number) => formatNumber(locale, v);
+  const decided = data.figures.passed + data.figures.warned + data.figures.back;
   const metres = (v: number | null) => (v === null ? "–" : fill(t.common.metres, { n: formatNumber(locale, v, { maximumFractionDigits: 1 }) }));
   const hoursSince = (at: string | null) => (at ? (Date.now() - new Date(at).getTime()) / 3_600_000 : null);
 
   return (
     <Page>
       <PageHeader title={r.title} lead={r.lead} />
-      <div className="mt-6">
-        <KeyFigures tour="review-figures" className="xl:grid-cols-4">
-          <KeyFigure label={r.figures.waiting} value={n(data.figures.waiting)} />
-          <KeyFigure tour="review-oldest" label={r.figures.oldest} value={<Wait hours={data.figures.oldestHours} />} />
-          <KeyFigure label={r.figures.passed} value={n(data.figures.passed)} tone="good" />
-          <KeyFigure label={r.figures.recapture} value={n(data.figures.back)} tone={data.figures.back ? "alert" : undefined} />
-        </KeyFigures>
-      </div>
+      <Panel tour="review-figures" flush className="mt-6">
+        <div className="grid divide-y divide-line xl:grid-cols-2 xl:divide-x xl:divide-y-0">
+          <section aria-labelledby="review-age" className="min-w-0 p-5 sm:p-6">
+            <PanelTitle id="review-age" title={r.age.title} note={r.age.note} action={<p className="tnum text-[22px]/7 font-semibold text-ink">{n(data.figures.waiting)}</p>} />
+            <div className="mt-4">
+              <BarList
+                fill="bg-magenta/15"
+                format={n}
+                rows={[
+                  { key: "h6", label: r.age.h6, value: data.ages.h6 },
+                  { key: "h12", label: r.age.h12, value: data.ages.h12 },
+                  { key: "h24", label: r.age.h24, value: data.ages.h24 },
+                  { key: "older", label: r.age.older, value: data.ages.older },
+                ]}
+              />
+            </div>
+            <p className="tnum mt-3 text-caption text-ink-2">
+              {r.age.oldest}
+              <Wait hours={data.figures.oldestHours} />
+            </p>
+          </section>
+          <section aria-labelledby="review-decided" className="min-w-0 p-5 sm:p-6">
+            <PanelTitle id="review-decided" title={r.decisions.title} note={r.decisions.note} />
+            <p className="tnum mt-4 text-[30px]/9 font-semibold tracking-[-0.02em] text-ink">{decided ? fill(r.decisions.share, { share: formatShare(locale, (data.figures.passed + data.figures.warned) / decided) }) : "–"}</p>
+            <div className="mt-4">
+              <SplitBar
+                format={n}
+                parts={[
+                  { label: r.decisions.passed, value: data.figures.passed, fill: "bg-green" },
+                  { label: r.decisions.warned, value: data.figures.warned, fill: "bg-seq-3" },
+                  { label: r.decisions.back, value: data.figures.back, fill: "bg-route" },
+                ]}
+              />
+            </div>
+          </section>
+        </div>
+      </Panel>
 
       <div className="mt-5 grid gap-5 2xl:grid-cols-2">
         <Panel tour="review-queue">

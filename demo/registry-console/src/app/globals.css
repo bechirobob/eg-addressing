@@ -409,11 +409,38 @@
   animation: arrival-hold 9s var(--ease-out-soft) forwards;
 }
 
+/* Meters fill once when they first draw: dashes stand up left to right, bars grow from their start. */
+@keyframes dash-rise {
+  from { transform: scaleY(0.25); opacity: 0.2; }
+}
+.dash-rise {
+  transform-origin: bottom;
+  animation: dash-rise 520ms var(--ease-out-soft) both;
+  animation-delay: var(--dash-delay, 0ms);
+}
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+}
+.bar-grow {
+  transform-origin: left;
+  animation: bar-grow 700ms var(--ease-out-soft) both;
+}
+@keyframes bar-rise {
+  from { transform: scaleY(0); }
+}
+.bar-rise {
+  transform-origin: bottom;
+  animation: bar-rise 600ms var(--ease-out-soft) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .live-ring,
   .map-pulse,
   .row-arrive,
-  .arrival-hold {
+  .arrival-hold,
+  .dash-rise,
+  .bar-grow,
+  .bar-rise {
     animation: none;
   }
   .map-pulse {

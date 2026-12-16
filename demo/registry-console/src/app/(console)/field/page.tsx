@@ -2,9 +2,9 @@ import { RefLink } from "@/components/registry/code";
 import { countText, Pager } from "@/components/registry/pager";
 import { StateTag } from "@/components/registry/state-tag";
 import { TimeAgo } from "@/components/registry/time";
-import { KeyFigure, KeyFigures } from "@/components/ui/key-figures";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Panel, PanelTitle } from "@/components/ui/panel";
+import { HourColumns, StageBars } from "@/components/ui/progress";
 import { RowList } from "@/components/ui/row-list";
 import { ViewAll } from "@/components/ui/view-all";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -23,18 +23,50 @@ export default async function FieldPage({ searchParams }: { searchParams: Promis
   const [{ t, locale }, data] = await Promise.all([getDict(), fieldToday(pageParam(sp.agents), agentsSize)]);
   const f = t.field;
   const n = (v: number) => formatNumber(locale, v);
+  const open = data.figures.assigned + data.figures.onSite + data.figures.review + data.figures.recapture;
+  // Pace against the same stretch of yesterday, and the average per hour since midnight.
+  const gap = data.figures.captured - data.figures.yesterday;
+  const perHour = data.figures.captured / Math.max(1, data.elapsedHours);
 
   return (
     <Page>
       <PageHeader title={f.title} lead={f.lead} />
-      <div className="mt-6">
-        <KeyFigures tour="field-figures" className="xl:grid-cols-4">
-          <KeyFigure label={f.figures.assigned} value={n(data.figures.assigned)} />
-          <KeyFigure label={f.figures.onSite} value={n(data.figures.onSite)} />
-          <KeyFigure label={f.figures.captured} value={n(data.figures.captured)} tone="good" />
-          <KeyFigure tour="field-recapture" label={f.figures.recapture} value={n(data.figures.recapture)} tone={data.figures.recapture ? "alert" : undefined} href="/review" />
-        </KeyFigures>
-      </div>
+      <Panel tour="field-figures" flush className="mt-6">
+        <div className="grid divide-y divide-line xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:divide-x xl:divide-y-0">
+          <section aria-labelledby="field-open" className="min-w-0 p-5 sm:p-6">
+            <PanelTitle id="field-open" title={f.pipeline.title} note={f.pipeline.note} action={<p className="tnum text-[22px]/7 font-semibold text-ink">{n(open)}</p>} />
+            <div className="mt-5">
+              <StageBars
+                format={n}
+                share={(v) => formatShare(locale, v)}
+                stages={[
+                  { key: "assigned", label: f.pipeline.assigned, value: data.figures.assigned, fill: "bg-slate-light" },
+                  { key: "on-site", label: f.pipeline.onSite, value: data.figures.onSite, fill: "bg-teal" },
+                  { key: "review", label: f.pipeline.review, value: data.figures.review, fill: "bg-magenta" },
+                  { key: "recapture", label: f.pipeline.recapture, value: data.figures.recapture, fill: "bg-route", tone: data.figures.recapture ? "text-route-ink" : undefined },
+                ]}
+              />
+            </div>
+          </section>
+          <section aria-labelledby="field-pace" className="min-w-0 p-5 sm:p-6">
+            <PanelTitle id="field-pace" title={f.pace.title} note={f.pace.note} />
+            <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <p className="tnum text-[30px]/9 font-semibold tracking-[-0.02em] text-ink">{n(data.figures.captured)}</p>
+              <p className={`text-body ${gap > 0 ? "text-green-ink" : gap < 0 ? "text-route-ink" : "text-ink-2"}`}>{gap > 0 ? fill(f.pace.ahead, { n: n(gap) }) : gap < 0 ? fill(f.pace.behind, { n: n(-gap) }) : f.pace.level}</p>
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-caption text-ink-2">
+              <p className="tnum">{fill(f.pace.perHour, { n: formatNumber(locale, perHour, { maximumFractionDigits: 1 }) })}</p>
+              <p className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="h-3 w-2 rounded-[1px] bg-ink" />
+                {f.pace.underWay}
+              </p>
+            </div>
+            <div className="mt-4">
+              <HourColumns counts={data.hours} now={data.hourNow} fill="bg-teal" label={(hour, count) => fill(f.pace.column, { hour: String(hour).padStart(2, "0"), n: n(count) })} />
+            </div>
+          </section>
+        </div>
+      </Panel>
 
       <Panel tour="field-agents" className="mt-5">
         <PanelTitle title={f.agents.title} note={f.agents.note} />

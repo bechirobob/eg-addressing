@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { InfoTip } from "@/components/ui/tooltip";
 
-/** Bordered white surface on the app canvas for a chart, list or table. */
-export function Panel({ children, className = "", tour }: { children: ReactNode; className?: string; tour?: string }) {
+/** Bordered white surface on the app canvas for a chart, list or table. `flush` drops the padding for panels split into padded sections. */
+export function Panel({ children, className = "", tour, flush = false }: { children: ReactNode; className?: string; tour?: string; flush?: boolean }) {
   return (
-    <div data-tour={tour} className={`min-w-0 rounded-[var(--radius-md)] border border-line bg-paper p-5 sm:p-6 ${className}`}>
+    <div data-tour={tour} className={`min-w-0 rounded-[var(--radius-md)] border border-line bg-paper ${flush ? "" : "p-5 sm:p-6"} ${className}`}>
       {children}
     </div>
   );

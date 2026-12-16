@@ -1,9 +1,8 @@
 import { LivePulse } from "@/components/live/live-pulse";
 import { TimeAgo } from "@/components/registry/time";
-import { KeyFigure, KeyFigures } from "@/components/ui/key-figures";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Panel, PanelTitle } from "@/components/ui/panel";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { BarList, StatStrip } from "@/components/ui/progress";
 import { fill, formatDate, formatNumber, type Locale } from "@/i18n/config";
 import { getDict } from "@/i18n/server";
 import { systemStatus } from "@/lib/data/system";
@@ -29,13 +28,17 @@ export default async function SystemPage() {
   return (
     <Page>
       <PageHeader title={y.title} lead={y.lead} />
-      <div className="mt-6">
-        <KeyFigures tour="system-figures" className="xl:grid-cols-3">
-          <KeyFigure label={y.database.size} value={bytes(locale, s.bytes)} />
-          <KeyFigure label={y.database.events} value={formatNumber(locale, s.events)} href="/activity" />
-          <KeyFigure label={y.database.speed} value={formatNumber(locale, s.perMinute, { maximumFractionDigits: 1 })} />
-        </KeyFigures>
-      </div>
+      <Panel tour="system-figures" className="mt-6">
+        <PanelTitle title={y.database.title} note={y.database.note} />
+        <StatStrip
+          className="mt-4"
+          items={[
+            { key: "size", label: y.database.size, value: bytes(locale, s.bytes) },
+            { key: "events", label: y.database.events, value: formatNumber(locale, s.events) },
+            { key: "speed", label: y.database.speed, value: formatNumber(locale, s.perMinute, { maximumFractionDigits: 1 }), note: y.database.speedNote },
+          ]}
+        />
+      </Panel>
 
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Panel tour="system-parts">
@@ -83,24 +86,16 @@ export default async function SystemPage() {
 
       <Panel tour="system-tables" className="mt-5">
         <PanelTitle title={y.tables.title} note={y.tables.note} />
-        <Table wrapperClassName="mt-3">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>{y.tables.table}</TableHead>
-              <TableHead className="text-right">{y.tables.rows}</TableHead>
-              <TableHead className="text-right">{y.tables.size}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {s.tables.map((row) => (
-              <TableRow key={row.name}>
-                <TableCell className="font-mono text-[13px]">{row.name}</TableCell>
-                <TableCell className="text-right">{formatNumber(locale, row.rows)}</TableCell>
-                <TableCell className="text-right text-ink-2">{bytes(locale, row.bytes)}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <div className="mt-4">
+          <BarList
+            mono
+            fill="bg-line"
+            format={(v) => bytes(locale, v)}
+            rows={[...s.tables]
+              .sort((a, b) => b.bytes - a.bytes)
+              .map((row) => ({ key: row.name, label: row.name, value: row.bytes, aside: fill(y.tables.rowCount, { n: formatNumber(locale, row.rows) }) }))}
+          />
+        </div>
       </Panel>
     </Page>
   );
