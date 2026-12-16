@@ -3406,6 +3406,17 @@ dl dd {
   line-height: 22px;
 }
 
+.home-offer-link {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.home-offer-link:hover {
+  text-decoration-thickness: 2px;
+}
+
 @media (min-width: 900px) {
   .home-offer-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
