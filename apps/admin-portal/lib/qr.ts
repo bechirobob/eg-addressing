@@ -156,13 +156,15 @@ function reedSolomonGenerator(degree: number) {
   return result;
 }
 
+// The generator's coefficients run from the constant term up to the leading 1. Long division
+// walks them from the highest remaining power down, so result[i] pairs with x^(degree - 1 - i).
 function reedSolomonRemainder(data: number[], degree: number) {
   const generator = reedSolomonGenerator(degree);
   const result = new Array<number>(degree).fill(0);
   for (const byte of data) {
     const factor = byte ^ result.shift()!;
     result.push(0);
-    for (let i = 0; i < degree; i += 1) result[i] ^= gfMultiply(generator[i], factor);
+    for (let i = 0; i < degree; i += 1) result[i] ^= gfMultiply(generator[degree - 1 - i], factor);
   }
   return result;
 }
@@ -280,14 +282,17 @@ function addFormatBits(matrix: boolean[][], mask: number) {
   const bits = bchFormatBits((EccLevelBits.Low << 3) | mask);
   const bit = (i: number) => ((bits >>> i) & 1) !== 0;
 
-  for (let i = 0; i <= 5; i += 1) matrix[8][i] = bit(i);
-  matrix[8][7] = bit(6);
+  // matrix is indexed [row][column]. First copy: bits 0-5 down column 8, then around the corner
+  // of the top-left finder, then bits 9-14 leftwards along row 8.
+  for (let i = 0; i <= 5; i += 1) matrix[i][8] = bit(i);
+  matrix[7][8] = bit(6);
   matrix[8][8] = bit(7);
-  matrix[7][8] = bit(8);
-  for (let i = 9; i < 15; i += 1) matrix[14 - i][8] = bit(i);
+  matrix[8][7] = bit(8);
+  for (let i = 9; i < 15; i += 1) matrix[8][14 - i] = bit(i);
 
-  for (let i = 0; i < 8; i += 1) matrix[SIZE - 1 - i][8] = bit(i);
-  for (let i = 8; i < 15; i += 1) matrix[8][SIZE - 15 + i] = bit(i);
+  // Second copy: bits 0-7 along row 8 from the right edge, bits 8-14 down column 8 at the bottom.
+  for (let i = 0; i < 8; i += 1) matrix[8][SIZE - 1 - i] = bit(i);
+  for (let i = 8; i < 15; i += 1) matrix[SIZE - 15 + i][8] = bit(i);
   matrix[SIZE - 8][8] = true;
 }
 

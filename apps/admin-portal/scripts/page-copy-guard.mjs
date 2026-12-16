@@ -27,8 +27,8 @@ const pages = [
       'Check address code',
       'Track a request',
       'How a location becomes official',
-      'Staff sign-in',
     ],
+    forbidden: ['Staff sign-in', 'href="/login"'],
   },
   {
     path: '/geotag',

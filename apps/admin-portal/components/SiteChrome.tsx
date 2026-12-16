@@ -47,75 +47,56 @@ function serviceMetaForTitle(title: string): ServiceMeta {
 type SiteChromeProps = {
   title: string;
   subtitle: string;
-  eyebrow: string;
+  /** Kept for callers; the page head no longer prints a label above the title. */
+  eyebrow?: string;
   titleKey?: DictionaryKey;
   subtitleKey?: DictionaryKey;
   eyebrowKey?: DictionaryKey;
   apiBaseUrl: string;
   skipSessionLookup?: boolean;
+  /** Replaces the standard page head, for pages that open with their own hero. */
+  hero?: ReactNode;
+  /** Replaces the standard footer bar, for the homepage's full footer. */
+  footer?: ReactNode;
   children: ReactNode;
 };
 
-export function SiteChrome({ title, subtitle, eyebrow, titleKey, subtitleKey, eyebrowKey, apiBaseUrl, skipSessionLookup = false, children }: SiteChromeProps) {
+export function SiteChrome({ title, subtitle, titleKey, subtitleKey, apiBaseUrl, skipSessionLookup = false, hero, footer, children }: SiteChromeProps) {
   const serviceMeta = serviceMetaForTitle(title);
   const deploymentLabel = process.env.NEXT_PUBLIC_DEPLOYMENT_LABEL || 'Controlled staging';
   const showStagingNotice = process.env.NEXT_PUBLIC_APP_ENV !== 'production';
 
+  const pageHead = hero ?? (
+    <header className="page-head">
+      <h1>{titleKey ? <LocalizedText k={titleKey} /> : title}</h1>
+      <p className="page-head-subtitle">{subtitleKey ? <LocalizedText k={subtitleKey} /> : subtitle}</p>
+    </header>
+  );
+
   return (
     <main className={`page-shell page-shell-${serviceMeta.key}`}>
       <a className="skip-link" href="#main-content">Skip to main content</a>
-      <div className="flag-ribbon" aria-hidden="true" />
       {showStagingNotice ? (
         <aside className="staging-notice" aria-label="Staging environment notice">
-          <strong>STAGING / NOT AN OFFICIAL PRODUCTION RECORD</strong>
-          <span>{deploymentLabel}. This environment is for controlled pilot review; public records here are not final government publication.</span>
+          <strong>Staging. Not an official production record.</strong>
+          <span>{deploymentLabel}. Records here are for controlled pilot review and are not final government publication.</span>
         </aside>
       ) : null}
-      <header className="masthead masthead-reference" aria-label="National platform identity">
-        <div className="masthead-topline">
-          <div className="official-lockup">
-            <div className="crest-frame" aria-hidden="true">
-              <img src="/eg-coat-of-arms.svg" alt="Coat of arms of Equatorial Guinea" className="crest" />
-            </div>
-            <p className="kicker"><LocalizedText k="republic" /></p>
-          </div>
-        </div>
-        <div className="masthead-content-grid">
-          <div className="masthead-copy">
-            <span className="eyebrow">{eyebrowKey ? <LocalizedText k={eyebrowKey} /> : eyebrow}</span>
-            <div className="masthead-titles">
-              <h1>{titleKey ? <LocalizedText k={titleKey} /> : title}</h1>
-              <p className="masthead-subtitle">{subtitleKey ? <LocalizedText k={subtitleKey} /> : subtitle}</p>
-            </div>
-          </div>
-          <div className="civic-hero-illustration" aria-hidden="true">
-            <div className="map-slab">
-              <span className="map-road map-road-a" />
-              <span className="map-road map-road-b" />
-              <span className="map-block map-block-a" />
-              <span className="map-block map-block-b" />
-              <span className="map-block map-block-c" />
-              <span className="map-tree map-tree-a" />
-              <span className="map-tree map-tree-b" />
-              <span className="map-tree map-tree-c" />
-              <span className="pin-shadow" />
-              <span className="pin-stem" />
-              <span className="pin-head" />
-              <span className="pin-hole" />
-              <span className="map-node map-node-a" />
-              <span className="map-node map-node-b" />
-              <span className="map-node map-node-c" />
-            </div>
-          </div>
-        </div>
-      </header>
-
-
-      <RoleAwareChrome apiBaseUrl={apiBaseUrl} skipSessionLookup={skipSessionLookup}>
+      <RoleAwareChrome apiBaseUrl={apiBaseUrl} skipSessionLookup={skipSessionLookup} pageHead={pageHead}>
         <div id="main-content" className="desktop-main-content">
           {children}
         </div>
       </RoleAwareChrome>
+      {footer ?? (
+        <footer className="site-footer">
+          <div className="site-footer-inner">
+            <span>
+              EG Addressing · <LocalizedText k="republic" />
+            </span>
+            <span>Developed by BeCoreOps</span>
+          </div>
+        </footer>
+      )}
     </main>
   );
 }

@@ -50,7 +50,7 @@ assert(!/System readiness dashboard|Audit dashboard|Route inventory/.test(staffA
 assert(!/StaffAdminPanel/.test(roleAwareChrome), 'shared staff chrome must not import or load the staff account panel');
 assert(/\{ path: '\/verify', allowedRoles: \['editor', 'admin'\] \}/.test(siteData), 'verify route must stay editor\/admin only');
 assert(/\{\s*href: '\/login',[\s\S]*visibleTo: \[\]/.test(siteData), 'login must not appear in shared public navigation');
-assert(/className="service-start-staff"/.test(homePage) && /href="\/login"/.test(homePage), 'the only public sign-in affordance must be the homepage Staff services block');
+assert(!/href="\/login"/.test(homePage) && !/service-start-staff/.test(homePage), 'the public homepage must not offer a sign-in; staff reach /login directly');
 assert(/STAFF_SESSION_ROUTES/.test(roleAwareChrome), 'sign-out utility must be scoped to authenticated staff routes');
 assert(!/currentRoute !== '\/login' \? \(\s*<Link href="\/login"/.test(roleAwareChrome), 'shared chrome must not render a public Sign in fallback');
 

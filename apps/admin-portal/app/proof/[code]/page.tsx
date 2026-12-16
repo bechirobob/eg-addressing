@@ -15,7 +15,7 @@ export default async function PublicProofPage({ params }: PublicProofPageProps) 
   return (
     <SiteChrome
       apiBaseUrl={publicApiBaseUrl}
-      title="Public Address Proof"
+      title="Public address proof"
       titleKey="proofTitle"
       eyebrow="Public address service"
       eyebrowKey="publicAddressService"

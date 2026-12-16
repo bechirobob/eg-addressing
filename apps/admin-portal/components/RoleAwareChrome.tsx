@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { clearStoredToken } from './demoAuth';
+import { Emblem } from './Emblem';
 import { useTranslation } from './i18n';
 import {
   defaultRouteForRole,
@@ -20,6 +21,7 @@ import { resolveBrowserApiBaseUrl, sessionRequestInit, useStoredSession } from '
 type RoleAwareChromeProps = {
   apiBaseUrl: string;
   children: ReactNode;
+  pageHead?: ReactNode;
   skipSessionLookup?: boolean;
 };
 
@@ -55,7 +57,7 @@ function navGroupKey(group: keyof typeof navGroupLabels) {
 
 const STAFF_SESSION_ROUTES = new Set(['/field', '/registry', '/signage', '/reports', '/exports', '/territories', '/verify', '/records', '/admin/staff']);
 
-export function RoleAwareChrome({ apiBaseUrl, children, skipSessionLookup = false }: RoleAwareChromeProps) {
+export function RoleAwareChrome({ apiBaseUrl, children, pageHead, skipSessionLookup = false }: RoleAwareChromeProps) {
   const { t } = useTranslation();
   const router = useRouter();
   const pathname = usePathname();
@@ -63,6 +65,7 @@ export function RoleAwareChrome({ apiBaseUrl, children, skipSessionLookup = fals
   const { sessionUser, sessionStatus, reloadSession } = useStoredSession(browserApiBaseUrl, { enabled: !skipSessionLookup });
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [forcedGuest, setForcedGuest] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   const effectiveSessionUser = forcedGuest ? null : sessionUser;
   const effectiveSessionStatus = forcedGuest ? 'guest' : sessionStatus;
@@ -84,6 +87,10 @@ export function RoleAwareChrome({ apiBaseUrl, children, skipSessionLookup = fals
       return groups;
     }, {});
   }, [visibleItems]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [currentRoute]);
 
   useEffect(() => {
     if (effectiveSessionStatus === 'loading' || accessAllowed) {
@@ -113,24 +120,36 @@ export function RoleAwareChrome({ apiBaseUrl, children, skipSessionLookup = fals
 
   const workspaceHref = defaultRouteForRole(role);
   const staffSessionUser = effectiveSessionStatus === 'ready' && effectiveSessionUser && STAFF_SESSION_ROUTES.has(currentRoute) ? effectiveSessionUser : null;
-  const controlNavItems = [
-    { href: '/field', label: 'Field', iconClass: 'queue' },
-    { href: '/registry', label: 'Registry', iconClass: 'case-files' },
-    { href: '/signage', label: 'Signage', iconClass: 'signage' },
-    { href: '/reports', label: 'Reports', iconClass: 'reports' },
-    ...(role === 'admin' ? [{ href: '/admin/staff?from=mobile-staff-services', label: 'Admin', iconClass: 'dashboard' }] : []),
-  ].filter((item) => isRouteAccessible(item.href, role));
+  const isStaffChrome = role !== 'guest';
 
   return (
-    <>
-      <div className={`chrome-shell chrome-role-${role}`}>
-        <div className="nav-cluster grouped-nav-cluster">
-          {currentRoute !== '/' ? (
-            <Link href="/" className="platform-overview-link">
-              <span className="platform-overview-title">Home</span>
-            </Link>
-          ) : null}
+    <div className={`chrome-shell chrome-role-${role} ${isStaffChrome ? 'chrome-staff' : 'chrome-public'}`}>
+      <header className="site-bar">
+        <div className="site-bar-row">
+          <Link href={isStaffChrome ? workspaceHref : '/'} className="brand-lockup" aria-label="EG Addressing home">
+            <Emblem height={36} />
+            <span className="brand-text">
+              <span className="brand-name">EG Addressing</span>
+              <span className="brand-country">{t('republic')}</span>
+            </span>
+          </Link>
+          <button
+            type="button"
+            className="site-menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="site-navigation"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            {menuOpen ? 'Close' : 'Menu'}
+          </button>
+        </div>
+        <div id="site-navigation" className={`nav-cluster grouped-nav-cluster ${menuOpen ? 'nav-cluster-open' : ''}`}>
           <nav className="top-nav grouped-top-nav" aria-label="Main platform navigation">
+            {currentRoute !== '/' && !isStaffChrome ? (
+              <Link href="/" className="nav-link platform-overview-link">
+                <span className="nav-link-title">Home</span>
+              </Link>
+            ) : null}
             {(Object.keys(navGroupLabels) as Array<keyof typeof navGroupLabels>).map((group) => {
               const items = groupedItems[group] ?? [];
               if (!items.length) return null;
@@ -164,49 +183,39 @@ export function RoleAwareChrome({ apiBaseUrl, children, skipSessionLookup = fals
               );
             })}
           </nav>
+
+          {staffSessionUser ? (
+            <div className="chrome-session-card chrome-session-utility" aria-live="polite">
+              <span className="session-utility-role">{staffSessionUser.role.replace('_', ' ')}</span>
+              <button className="session-utility-logout" type="button" onClick={() => void handleLogout()} disabled={isLoggingOut}>
+                {isLoggingOut ? t('signingOut') : t('signOut')}
+              </button>
+            </div>
+          ) : null}
         </div>
+      </header>
 
-        {staffSessionUser ? (
-          <div className="chrome-session-card chrome-session-utility" aria-live="polite">
-            <span className="session-utility-role">{staffSessionUser.role}</span>
-            <button className="session-utility-logout" type="button" onClick={() => void handleLogout()} disabled={isLoggingOut}>
-              {isLoggingOut ? t('signingOut') : t('signOut')}
-            </button>
-          </div>
-        ) : null}
+      <div className="chrome-body">
+        {pageHead}
+
+        {waitingForAccessResolution ? (
+          <section className="panel panel-state-grid">
+            <div className="panel-state">
+              <strong>{t('checkingAccess')}</strong>
+              <p>{t('checkingAccessCopy')}</p>
+            </div>
+          </section>
+        ) : !accessAllowed ? (
+          <section className="panel panel-state-grid">
+            <div className="panel-state">
+              <strong>{t('redirecting')}</strong>
+              <p>{t('redirectingCopy')}</p>
+            </div>
+          </section>
+        ) : (
+          children
+        )}
       </div>
-
-      {role !== 'guest' && ['/field', '/registry', '/signage', '/reports', '/exports', '/territories', '/verify'].includes(currentRoute) && controlNavItems.length ? (
-        <nav className="mobile-control-nav" aria-label="Operator control navigation">
-          {controlNavItems.map((item) => {
-            const isActive = currentRoute === item.href.split('?')[0];
-            return (
-              <Link key={item.href} href={item.href} className={`mobile-control-nav-link mobile-control-nav-${item.iconClass} ${isActive ? 'active' : ''}`} aria-current={isActive ? 'page' : undefined}>
-                <span aria-hidden="true" />
-                <strong>{item.label}</strong>
-              </Link>
-            );
-          })}
-        </nav>
-      ) : null}
-
-      {waitingForAccessResolution ? (
-        <section className="panel panel-state-grid">
-          <div className="panel-state">
-            <strong>{t('checkingAccess')}</strong>
-            <p>{t('checkingAccessCopy')}</p>
-          </div>
-        </section>
-      ) : !accessAllowed ? (
-        <section className="panel panel-state-grid">
-          <div className="panel-state">
-            <strong>{t('redirecting')}</strong>
-            <p>{t('redirectingCopy')}</p>
-          </div>
-        </section>
-      ) : (
-        children
-      )}
-    </>
+    </div>
   );
 }

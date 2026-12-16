@@ -117,6 +117,7 @@ export function LoginPanel({ apiBaseUrl }: LoginPanelProps) {
           {error ? <p className="form-notice error">{error}</p> : null}
         </form>
       </article>
+      <img className="login-photo" src="/images/login-village.webp" alt="" width={1280} height={853} />
     </section>
   );
 }

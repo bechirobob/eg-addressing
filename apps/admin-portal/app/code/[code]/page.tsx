@@ -14,7 +14,7 @@ export default async function PublicCodePage({ params }: PublicCodePageProps) {
   return (
     <SiteChrome
       apiBaseUrl={publicApiBaseUrl}
-      title="Check Address Code"
+      title="Check address code"
       titleKey="issueTitle"
       eyebrow="Public address service"
       eyebrowKey="publicAddressService"

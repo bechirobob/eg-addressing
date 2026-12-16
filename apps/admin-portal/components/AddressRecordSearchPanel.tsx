@@ -343,7 +343,7 @@ export function AddressRecordSearchPanel({ apiBaseUrl }: { apiBaseUrl: string })
       <div className="registry-toolbar">
         <div>
           <p className="section-label">Official registry layer</p>
-          <h2>Address Case Files</h2>
+          <h2>Address case files</h2>
           <p>Search official records by address code, routing area, landmark, road, or local area. Evidence is grouped as a compact case file, not shown as raw rows.</p>
         </div>
         <button className="secondary-action" type="button" onClick={() => void downloadCanonicalExport()}>Export official records</button>
@@ -382,7 +382,7 @@ export function AddressRecordSearchPanel({ apiBaseUrl }: { apiBaseUrl: string })
       <form className="territory-form" onSubmit={submitSearch}>
         <label className="territory-field territory-field-wide">
           <span className="territory-label">Search official address records</span>
-          <input className="territory-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="EG-BN-N1…, Ela Nguema, landmark, road" />
+          <input className="territory-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="BI-CNZA-6847, Ela Nguema, landmark, road" />
         </label>
         <div className="territory-form-actions">
           <button className="primary-action" type="submit" disabled={isLoading}>{isLoading ? 'Searching…' : 'Search case files'}</button>
