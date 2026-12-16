@@ -2,6 +2,10 @@ export type OperatorRole = 'guest' | 'viewer' | 'editor' | 'admin' | 'agency_vie
 
 export type NavGroup = 'public' | 'staff' | 'admin';
 
+// The registry console demonstration runs on simulated data as a separate application, served
+// under this path on the same host. It is not a route of this app, so link to it with a plain anchor.
+export const REGISTRY_DASHBOARD_PATH = '/dashboard';
+
 type NavItem = {
   href: string;
   label: string;
