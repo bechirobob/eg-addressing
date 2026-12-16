@@ -1,0 +1,107 @@
+# Registry console demonstration: its own database, simulator and console, sharing nothing with
+# the pilot stack (eg-addressing-*) or the census projects on the same host.
+#
+#   db       PostGIS on an internal network with no published port.
+#   sim      The simulator, the only writer, on the internal network only.
+#   console  The read-only console, published on loopback for Caddy.
+#
+# Both run on the Node runtime image the census demo already uses (no new image is pulled), with
+# their code mounted read only: the console from the prebuilt Next standalone output, the
+# simulator from sim-runtime (assemble-sim.sh), which Node runs as TypeScript directly.
+name: eg-addressing-demo
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    env_file: .db.env
+    environment:
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256 --auth-local=scram-sha-256"
+    command:
+      - postgres
+      - -c
+      - password_encryption=scram-sha-256
+      - -c
+      - shared_buffers=192MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=192MB
+      - -c
+      - max_connections=40
+      - -c
+      - log_min_duration_statement=2000
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ./db:/load/db:ro
+      - ./load:/load/osm:ro
+    networks: [data]
+    shm_size: 256mb
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo_owner -d addressing_demo"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  sim:
+    image: eg-census-web:latest
+    restart: unless-stopped
+    working_dir: /demo
+    command: ["node", "sim/run.ts", "live"]
+    env_file: .sim.env
+    volumes:
+      - ./sim-runtime:/demo:ro
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [data]
+    depends_on:
+      db:
+        condition: service_healthy
+    # Healthy while a tick has committed in the last 30 seconds. Replaces the image's web check.
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s = require('fs').statSync('/tmp/sim-heartbeat'); process.exit(Date.now() - s.mtimeMs < 30000 ? 0 : 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 384m
+    pids_limit: 64
+
+  console:
+    image: eg-census-web:latest
+    restart: unless-stopped
+    working_dir: /demo
+    command: ["node", "server.js"]
+    env_file: .app.env
+    volumes:
+      - ./app/.next/standalone:/demo:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /demo/.next/cache:uid=1000,gid=1000,mode=0755
+    ports:
+      - "127.0.0.1:3142:3000"
+    networks: [data, edge]
+    depends_on:
+      db:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 640m
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 8s
+      retries: 3
+
+volumes:
+  db:
+
+networks:
+  data:
+    internal: true
+  edge:

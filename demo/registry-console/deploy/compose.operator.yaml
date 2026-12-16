@@ -1,0 +1,12 @@
+# Operator access: adds a loopback-only database port (reach it through an SSH tunnel). Use it
+# for development and maintenance, then bring the stack back up without this file:
+#   docker compose -f compose.yaml -f compose.operator.yaml up -d db
+#   docker compose -f compose.yaml up -d db
+services:
+  db:
+    ports:
+      - "127.0.0.1:5441:5432"
+    networks: [data, operator]
+
+networks:
+  operator:

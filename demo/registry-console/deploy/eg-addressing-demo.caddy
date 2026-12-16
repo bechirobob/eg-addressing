@@ -1,0 +1,18 @@
+# Registry console demonstration. Read only at the edge: GET and HEAD reach the console, anything
+# else is refused. Kept out of search engines; every page also says the data is simulated.
+registry-demo.51.195.20.137.sslip.io {
+	encode gzip zstd
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+	@read method GET HEAD
+	handle @read {
+		reverse_proxy 127.0.0.1:3142
+	}
+	handle {
+		header Allow "GET, HEAD"
+		respond 405
+	}
+}

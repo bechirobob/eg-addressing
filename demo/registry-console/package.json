@@ -1,0 +1,41 @@
+{
+  "name": "eg-addressing-registry-console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Registry console demonstration for the Equatorial Guinea national addressing platform, on simulated data.",
+  "scripts": {
+    "dev": "next dev -p 3176",
+    "build": "next build",
+    "start": "next start -p 3176",
+    "typecheck": "tsc --noEmit",
+    "sim:seed": "node sim/run.ts seed",
+    "sim:live": "node sim/run.ts live"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^1.89.0",
+    "motion": "^15.0.2",
+    "next": "^16.5.1",
+    "pg": "^8.23.1",
+    "radix-ui": "^1.8.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/leaflet": "^1.9.23",
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3"
+  },
+  "type": "module"
+}

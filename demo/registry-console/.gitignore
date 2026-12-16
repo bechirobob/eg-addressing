@@ -1,0 +1,3 @@
+# Local design-tool records and throwaway scripts stay out of the repository.
+.impeccable/
+.scratch/
