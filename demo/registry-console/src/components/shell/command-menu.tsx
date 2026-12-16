@@ -13,6 +13,7 @@ import { useI18n } from "@/i18n/client";
 import { fill } from "@/i18n/config";
 import { spring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
+import { withBase } from "@/lib/base-path";
 
 export interface CommandPage {
   key: string;
@@ -131,7 +132,7 @@ function Palette({ pages, close }: { pages: CommandPage[]; close: () => void }) 
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: controller.signal });
+        const res = await fetch(withBase(`/api/search?q=${encodeURIComponent(term)}`), { signal: controller.signal });
         if (!res.ok) throw new Error(`search ${res.status}`);
         const body = (await res.json()) as { rows: Found[] };
         setLookup({ q: term, rows: body.rows, failed: false });

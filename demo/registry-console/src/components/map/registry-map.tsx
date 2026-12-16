@@ -17,6 +17,7 @@ import { eventColour } from "@/lib/events";
 import { areaGridLines, areaOutline, decodeLocationCode, encodeLocationCode, spotGridLines, spotOutline } from "@/lib/location-code";
 import { INK, RAMP, REGISTER, REQUEST, VISIT, YELLOW } from "./palette";
 import type { PlaceKey } from "./places";
+import { withBase } from "@/lib/base-path";
 
 export type { PlaceKey } from "./places";
 
@@ -290,7 +291,7 @@ export function RegistryMap({
     const timer = window.setTimeout(async () => {
       report({ loading: true });
       try {
-        const res = await fetch(`/api/map/points?bbox=${clampBox(m, 0.11)}`, { signal: controller.signal });
+        const res = await fetch(withBase(`/api/map/points?bbox=${clampBox(m, 0.11)}`), { signal: controller.signal });
         if (!res.ok) throw new Error(String(res.status));
         const body = (await res.json()) as { points: Point[]; truncated: boolean };
         setPoints(body.points);
@@ -353,7 +354,7 @@ export function RegistryMap({
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const res = await fetch(`/api/map/buildings?bbox=${clampBox(m, 0.019)}`, { signal: controller.signal });
+        const res = await fetch(withBase(`/api/map/buildings?bbox=${clampBox(m, 0.019)}`), { signal: controller.signal });
         if (!res.ok) throw new Error(String(res.status));
         setBuildings(((await res.json()) as { buildings: typeof buildings }).buildings);
       } catch (error) {

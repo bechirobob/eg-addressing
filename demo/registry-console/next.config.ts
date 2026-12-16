@@ -27,6 +27,8 @@ if (process.env.NODE_ENV === "production") securityHeaders.push({ key: "Content-
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Set NEXT_PUBLIC_BASE_PATH at build time to serve the console under a sub-path of a shared host.
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   poweredByHeader: false,
   // The idle dev badge sat on the language switch and the toasts; build errors still show.
   devIndicators: false,

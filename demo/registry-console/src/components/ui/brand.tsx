@@ -2,6 +2,7 @@
 
 import { motion, type Variants } from "motion/react";
 import { ease, spring } from "@/lib/motion";
+import { withBase } from "@/lib/base-path";
 
 // The national coat of arms, as EG Addressing shows it. The six stars (the mainland and the
 // five islands) are drawn over the base drawing so they can light up one after another.
@@ -38,7 +39,7 @@ export function Emblem({ height }: { height: number }) {
   return (
     <motion.span variants={shield} className="relative block shrink-0" style={{ width, height }}>
       {/* eslint-disable-next-line @next/next/no-img-element -- static SVG, nothing to optimise */}
-      <img src="/brand/eg-coat-of-arms-base.svg" alt="" width={width} height={height} className="block size-full" />
+      <img src={withBase("/brand/eg-coat-of-arms-base.svg")} alt="" width={width} height={height} className="block size-full" />
       <svg viewBox={VIEW} className="absolute inset-0 size-full overflow-visible" aria-hidden="true">
         <g transform={LAYER}>
           {STARS.map((d, i) => (

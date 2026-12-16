@@ -6,6 +6,7 @@
 // It stops while the tab is hidden and catches up when it comes back.
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { withBase } from "@/lib/base-path";
 
 export interface LiveEvent {
   id: number;
@@ -66,7 +67,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       }
       controller = new AbortController();
       try {
-        const res = await fetch(`/api/live?after=${lastId.current}`, { signal: controller.signal, cache: "no-store" });
+        const res = await fetch(withBase(`/api/live?after=${lastId.current}`), { signal: controller.signal, cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
         const body = (await res.json()) as { heartbeat: string | null; now: string; counts: LiveCounts; events: LiveEvent[] };
         if (body.events.length) lastId.current = Math.max(lastId.current, ...body.events.map((e) => e.id));

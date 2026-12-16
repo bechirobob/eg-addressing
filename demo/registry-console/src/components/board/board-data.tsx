@@ -6,6 +6,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { DailyStats, GateKey, GaugeReading, ProvincePace } from "@/lib/data/board";
 import type { QueueRow } from "@/lib/data/overview";
+import { withBase } from "@/lib/base-path";
 
 export interface BoardState {
   now: string;
@@ -28,7 +29,7 @@ export function BoardData({ initial, children }: { initial: BoardState; children
     const load = async () => {
       if (!document.hidden) {
         try {
-          const res = await fetch("/api/board", { cache: "no-store" });
+          const res = await fetch(withBase("/api/board"), { cache: "no-store" });
           if (res.ok) {
             const next = (await res.json()) as BoardState;
             if (!stopped) setState(next);

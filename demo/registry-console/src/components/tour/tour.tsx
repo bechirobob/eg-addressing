@@ -14,6 +14,7 @@ import { buttonClass } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import { fill } from "@/i18n/config";
 import { tourText } from "@/i18n/tour";
+import { withBase, withoutBase } from "@/lib/base-path";
 import { spring } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { TOUR_STEPS, type TourStep, type TourStepId } from "./steps";
@@ -240,7 +241,7 @@ function TourOverlay({ session, onClose }: { session: Session; onClose: () => vo
   /** Moves to a page and waits until the browser is there. */
   const visit = useCallback(
     async (path: string, alive: () => boolean) => {
-      const here = () => decodeURI(window.location.pathname) === decodeURI(path);
+      const here = () => decodeURI(window.location.pathname) === decodeURI(withBase(path));
       if (here()) return true;
       router.push(path);
       return until(here, ARRIVE_MS, alive);
@@ -257,9 +258,10 @@ function TourOverlay({ session, onClose }: { session: Session; onClose: () => vo
           if (recordMissing.current) return false;
           // The record to tour is the first row of the addresses list.
           if (!(await visit("/addresses", alive))) return false;
-          const link = () => document.querySelector<HTMLAnchorElement>('main a[href^="/addresses/"]');
+          const link = () => document.querySelector<HTMLAnchorElement>(`main a[href^="${withBase("/addresses/")}"]`);
           const found = await until(() => link() !== null, ARRIVE_MS, alive);
-          const href = link()?.getAttribute("href")?.split("?")[0];
+          const anchor = link()?.getAttribute("href")?.split("?")[0];
+          const href = anchor ? withoutBase(anchor) : undefined;
           if (!found || !href) {
             if (alive()) recordMissing.current = true;
             return false;

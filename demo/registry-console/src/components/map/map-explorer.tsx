@@ -14,6 +14,7 @@ import { MapLegend } from "./map-legend";
 import { REGISTER, REQUEST, VISIT } from "./palette";
 import { PLACE_KEYS, type PlaceKey } from "./places";
 import { ALL_LAYERS, RegistryMap, ZOOM, type Layers, type MapStatus, type MapView, type Selection } from "./registry-map";
+import { withBase } from "@/lib/base-path";
 
 interface Summary {
   kind: "record" | "request";
@@ -83,7 +84,7 @@ export function MapExplorer({ areas, initialView }: { areas: [string, number][];
     }
     const controller = new AbortController();
     setSummary({ state: "loading" });
-    fetch(`/api/map/summary?kind=${selection.kind}&id=${selection.id}`, { signal: controller.signal })
+    fetch(withBase(`/api/map/summary?kind=${selection.kind}&id=${selection.id}`), { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
       .then((data: Summary) => setSummary({ state: "ready", data }))
       .catch((error: Error) => {

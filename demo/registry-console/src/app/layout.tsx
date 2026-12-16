@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 import { getDict } from "@/i18n/server";
+import { withBase } from "@/lib/base-path";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDict();
@@ -9,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: `${t.common.product} · ${t.common.brand}`, template: `%s · ${t.common.brand}` },
     description: t.overview.lead,
     robots: { index: false, follow: false },
-    icons: { icon: [{ url: "/icon.png", type: "image/png", sizes: "64x64" }], apple: "/apple-icon.png" },
+    icons: { icon: [{ url: withBase("/icon.png"), type: "image/png", sizes: "64x64" }], apple: withBase("/apple-icon.png") },
   };
 }
 
