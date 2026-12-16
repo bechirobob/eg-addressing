@@ -173,7 +173,8 @@ const SERVICES = [
 /**
  * Homepage foot: Malabo's skyline, the company's word to the people and the Government, the coat
  * of arms over the national motto it carries, the public services, the sources, and the company
- * signature. The company's name is set large at the very bottom.
+ * signature. The company's name is set large at the very bottom. The coat of arms and the signature
+ * lead back to the top of the home page, like the lockup in the header.
  */
 export function HomeFooter() {
   return (
@@ -204,7 +205,9 @@ export function HomeFooter() {
         </section>
         <div className="home-footer-grid">
           <div className="home-footer-brand">
-            <Emblem height={72} />
+            <a href="/" className="home-footer-home" aria-label="EG Addressing home">
+              <Emblem height={72} />
+            </a>
             <FlagMotto />
           </div>
           <nav aria-label="Public services">
@@ -224,7 +227,9 @@ export function HomeFooter() {
         </div>
         <div className="home-footer-bar" data-morph-host>
           <p>EG Addressing · Republic of Equatorial Guinea</p>
-          <BeCoreOpsSignature height={18} />
+          <a href="/" className="home-footer-home" aria-label="Developed by BeCoreOps. EG Addressing home">
+            <BeCoreOpsSignature height={18} />
+          </a>
         </div>
       </div>
       <GiantName text="BeCoreOps" />
