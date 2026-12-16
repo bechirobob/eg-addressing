@@ -7,6 +7,7 @@ import { ease } from '../../lib/motion';
 import { useReducedMotion } from '../../lib/use-reduced-motion';
 import { BeCoreOpsSignature } from '../brand/BeCoreOps';
 import { Emblem } from '../Emblem';
+import { REGISTRY_DASHBOARD_PATH } from '../site-data';
 import { CloudSky, type CloudSkyColours } from './CloudSky';
 
 // The national flag's colours, one for each word of the motto: Unidad green, Paz blue, Justicia red.
@@ -163,10 +164,6 @@ function GiantName({ text }: { text: string }) {
   );
 }
 
-// The officers' registry console, shown as a separate demonstration with simulated data. It runs
-// apart from this pilot and holds no real addresses or people.
-const REGISTRY_DEMO_URL = 'https://registry-demo.51.195.20.137.sslip.io';
-
 const SERVICES = [
   { href: '/geotag', label: 'Register a location' },
   { href: '/issue', label: 'Check address code' },
@@ -197,7 +194,7 @@ export function HomeFooter() {
               <dt>For the Government</dt>
               <dd>One national register of addresses, and the tools your officers use to check every request before it&apos;s published.</dd>
               <dd>
-                <a className="home-offer-link" href={REGISTRY_DEMO_URL}>
+                <a className="home-offer-link" href={REGISTRY_DASHBOARD_PATH}>
                   Open the registry console demonstration
                 </a>{' '}
                 to see those tools at work on simulated data.

@@ -13,6 +13,7 @@ import {
   isRouteAccessible,
   navGroupLabels,
   navItems,
+  REGISTRY_DASHBOARD_PATH,
   routeNeedsResolvedSession,
   type OperatorRole,
 } from './site-data';
@@ -178,6 +179,11 @@ export function RoleAwareChrome({ apiBaseUrl, children, pageHead, skipSessionLoo
                         </Link>
                       );
                     })}
+                    {group === 'public' && !isStaffChrome ? (
+                      <a href={REGISTRY_DASHBOARD_PATH} className="nav-link">
+                        <span className="nav-link-title">{t('navDashboard')}</span>
+                      </a>
+                    ) : null}
                   </div>
                 </section>
               );
