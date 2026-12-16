@@ -7,6 +7,7 @@ import { ease } from '../../lib/motion';
 import { useReducedMotion } from '../../lib/use-reduced-motion';
 import { BeCoreOpsSignature } from '../brand/BeCoreOps';
 import { Emblem } from '../Emblem';
+import { CloudSky, type CloudSkyColours } from './CloudSky';
 
 // The national flag's colours, one for each word of the motto: Unidad green, Paz blue, Justicia red.
 const MOTTO = ['Unidad', 'Paz', 'Justicia'];
@@ -49,6 +50,10 @@ function FlagMotto() {
   );
 }
 
+// The sky is the white page. These tones only tint the clouds' shaded undersides a cool grey, so they
+// read as mist on the mountain and never as a warm smudge.
+const SKY: CloudSkyColours = { zenith: '#c9dcef', horizon: '#e3edf7', cloud: '#ffffff' };
+
 // The skyline picture's shape. Palms stand at fractions of its width, their height a fraction of
 // its height, so they keep their spots at every screen width.
 const SKYLINE_ASPECT = 2206 / 510;
@@ -60,7 +65,8 @@ const PALMS = [
 ];
 
 /**
- * Malabo's waterfront under Pico Basilé, with the twin spires of the cathedral. It rises out of the
+ * Malabo's waterfront under Pico Basilé, with the twin spires of the cathedral, in layers on the
+ * white page: the mountain, clouds drifting across it, the town, and the palms. It rises out of the
  * footer's rule the first time it comes into view, then the palms grow along the waterfront and
  * sway in the wind.
  */
@@ -77,7 +83,9 @@ function Skyline() {
         animate={seen || reduce ? { clipPath: 'inset(0% 0 0 0)' } : undefined}
         transition={{ duration: 1.2, ease: ease.settle }}
       >
-        <img className="skyline-picture" src="/images/home-footer-malabo.webp" alt="" width={2206} height={510} loading="lazy" decoding="async" />
+        <img className="skyline-layer" src="/images/footer/malabo-mountain.webp" alt="" width={2206} height={510} loading="lazy" decoding="async" />
+        <CloudSky className="skyline-clouds" colours={SKY} density={85} size={95} shadow={20} />
+        <img className="skyline-layer" src="/images/footer/malabo-town.webp" alt="" width={2206} height={510} loading="lazy" decoding="async" />
         {PALMS.map((palm, index) => (
           <span
             key={palm.x}

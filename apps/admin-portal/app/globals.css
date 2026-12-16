@@ -3248,10 +3248,20 @@ dl dd {
   aspect-ratio: 2206 / 510;
 }
 
-.skyline-picture {
+/* Back to front on the white page: the mountain, the clouds, the town. White clouds vanish against a
+   white sky, so the clouds are cut to the mountain's outline and read as mist crossing its slopes. */
+.skyline-layer,
+.skyline-clouds {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+}
+
+.skyline-clouds {
+  mask-image: url("/images/footer/malabo-mountain.webp");
+  mask-size: 100% 100%;
 }
 
 @media (min-width: 1924px) {
