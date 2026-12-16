@@ -17,6 +17,7 @@ import { Emblem } from "@/components/ui/brand";
 import { LanguageToggle } from "@/components/ui/language-toggle";
 import { TourButton, TourProvider } from "@/components/tour/tour";
 import { useI18n } from "@/i18n/client";
+import { BASE_PATH } from "@/lib/base-path";
 import { spring } from "@/lib/motion";
 import { CommandMenu, SearchShortcut, type CommandPage } from "./command-menu";
 import { LiveClock } from "./live-clock";
@@ -26,11 +27,32 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
+/**
+ * Where the company mark and the coat of arms lead: the front page the visit started on. Under a
+ * sub-path the console shares its host with the public site, whose home is the host root and lies
+ * outside this app, so a plain anchor goes there (next/link would put the sub-path back). On a host
+ * of its own, the console's overview is the start.
+ */
+function StartLink({ className, label, children }: { className: string; label?: (destination: string) => string; children: ReactNode }) {
+  const { t } = useI18n();
+  const destination = BASE_PATH ? t.common.siteHome : t.nav.overview;
+  const props = { title: destination, "aria-label": label?.(destination), className };
+  return BASE_PATH ? (
+    <a href="/" {...props}>
+      {children}
+    </a>
+  ) : (
+    <Link href="/" {...props}>
+      {children}
+    </Link>
+  );
+}
+
 /** The company's wordmark, then the coat of arms and the register's name. */
 function Masthead() {
   const { t } = useI18n();
   return (
-    <Link href="/" className="flex min-w-0 flex-col items-start gap-4 rounded-[var(--radius-sm)]">
+    <StartLink className="flex min-w-0 flex-col items-start gap-4 rounded-[var(--radius-sm)]">
       <BeCoreOpsMark height={18} />
       <motion.span initial="hidden" animate="shown" whileHover="lively" className="flex min-w-0 items-center gap-2.5">
         <span className="flex shrink-0">
@@ -41,7 +63,7 @@ function Masthead() {
           <span className="truncate text-caption leading-4 text-ink-3">{t.common.republic}</span>
         </span>
       </motion.span>
-    </Link>
+    </StartLink>
   );
 }
 
@@ -49,13 +71,13 @@ function Masthead() {
 function CompactMasthead() {
   const { t } = useI18n();
   return (
-    <Link href="/" aria-label={t.board.title} className="flex min-w-0 items-center gap-3 rounded-[var(--radius-sm)]">
+    <StartLink label={(destination) => (BASE_PATH ? destination : t.board.title)} className="flex min-w-0 items-center gap-3 rounded-[var(--radius-sm)]">
       <BeCoreOpsMark height={15} />
       <span aria-hidden="true" className="h-6 w-px shrink-0 bg-line" />
       <motion.span initial="hidden" animate="shown" className="flex shrink-0">
         <Emblem height={26} />
       </motion.span>
-    </Link>
+    </StartLink>
   );
 }
 
@@ -232,7 +254,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex flex-col gap-5 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
               <p className="max-w-[56ch] text-caption text-ink-3">{t.board.footer}</p>
               <div data-morph-host className="flex flex-col items-start gap-1.5 sm:items-end">
-                <BeCoreOpsSignature height={20} lead={t.common.developedBy} />
+                <StartLink label={(destination) => `${t.common.developedBy} BeCoreOps. ${destination}`} className="flex rounded-[var(--radius-sm)]">
+                  <BeCoreOpsSignature height={20} lead={t.common.developedBy} />
+                </StartLink>
                 <span className="text-caption text-ink-3">{t.common.forGovernment}</span>
               </div>
             </div>

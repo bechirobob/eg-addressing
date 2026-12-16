@@ -7,6 +7,7 @@ export const es: Dict = {
     republic: "República de Guinea Ecuatorial",
     forGovernment: "para el Gobierno de la República de Guinea Ecuatorial",
     developedBy: "Desarrollado por",
+    siteHome: "Página de inicio de EG Addressing",
     language: "Idioma",
     english: "English",
     spanish: "Español",

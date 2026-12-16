@@ -9,6 +9,7 @@ export const en = {
     republic: "Republic of Equatorial Guinea",
     forGovernment: "for the Government of the Republic of Equatorial Guinea",
     developedBy: "Developed by",
+    siteHome: "EG Addressing home page",
     language: "Language",
     english: "English",
     spanish: "Español",
