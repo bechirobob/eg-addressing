@@ -1,18 +1,19 @@
 import { ChevronLeft, Lock } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CodeLink } from "@/components/registry/code";
+import { CodeWithPlace } from "@/components/registry/code";
 import { Empty, Fact, Facts } from "@/components/registry/facts";
 import { Pager } from "@/components/registry/pager";
 import { StateTag } from "@/components/registry/state-tag";
 import { DateText } from "@/components/registry/time";
 import { Page } from "@/components/ui/page";
 import { Panel, PanelTitle } from "@/components/ui/panel";
-import { RowList } from "@/components/ui/row-list";
+import { ListOrTable, RowList, SWITCH } from "@/components/ui/row-list";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { formatNumber } from "@/i18n/config";
 import type { Dict } from "@/i18n/en";
 import { getDict } from "@/i18n/server";
+import { regionOf } from "@/lib/region";
 import { releaseByNumber } from "@/lib/data/publication";
 import { flatParams, pageParam } from "@/lib/data/sql";
 import { sizeParam } from "@/lib/paging";
@@ -97,38 +98,39 @@ export default async function ReleasePage({ params, searchParams }: { params: Pr
             <Empty>{t.common.noResults}</Empty>
           ) : (
             <>
-              <RowList
-                className="mt-3"
-                items={items.map((i, n) => ({
-                  key: `${i.code}-${n}`,
-                  href: i.code ? `/addresses/${i.code}` : null,
-                  primary: <span className="font-mono text-[13px] tracking-[0.02em]">{i.code ?? "–"}</span>,
-                  secondary: i.label,
-                  tertiary: `${i.district} · ${projection(i.projection)}`,
-                }))}
-              />
-              <Table tall wrapperClassName="mt-3 hidden sm:block">
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead>{d.cols.code}</TableHead>
-                    <TableHead>{d.cols.place}</TableHead>
-                    <TableHead>{d.cols.district}</TableHead>
-                    <TableHead className="text-right">{d.cols.version}</TableHead>
-                    <TableHead>{d.cols.state}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {items.map((i, n) => (
-                    <TableRow key={`${i.code}-${n}`}>
-                      <TableCell className="whitespace-nowrap">{i.code ? <CodeLink code={i.code} /> : "–"}</TableCell>
-                      <TableCell className="max-w-[320px] truncate text-ink-2">{i.label}</TableCell>
-                      <TableCell className="whitespace-nowrap text-ink-2">{i.district}</TableCell>
-                      <TableCell className="text-right text-ink-2">{i.version}</TableCell>
-                      <TableCell className="whitespace-nowrap text-ink-2">{projection(i.projection)}</TableCell>
+              <ListOrTable className="mt-3">
+                <RowList
+                  items={items.map((i, n) => ({
+                    key: `${i.code}-${n}`,
+                    href: i.code ? `/addresses/${i.code}` : null,
+                    primary: <span className="font-mono text-[13px] tracking-[0.02em]">{i.code ?? "–"}</span>,
+                    secondary: i.label,
+                    tertiary: [regionOf(i.code), i.district, projection(i.projection)].filter(Boolean).join(" · "),
+                  }))}
+                />
+                <Table tall wrapperClassName={SWITCH["2xl"].table}>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>{d.cols.code}</TableHead>
+                      <TableHead>{d.cols.place}</TableHead>
+                      <TableHead className="text-right">{d.cols.version}</TableHead>
+                      <TableHead>{d.cols.state}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {items.map((i, n) => (
+                      <TableRow key={`${i.code}-${n}`}>
+                        <TableCell>{i.code ? <CodeWithPlace code={i.code} district={i.district} /> : "–"}</TableCell>
+                        <TableCell className="text-ink-2">
+                          <span className="line-clamp-2 max-w-[38ch]">{i.label}</span>
+                        </TableCell>
+                        <TableCell className="text-right text-ink-2">{i.version}</TableCell>
+                        <TableCell className="text-ink-2">{projection(i.projection)}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ListOrTable>
               <Pager t={t} locale={locale} path={`/releases/${r.no}`} params={flatParams(sp)} page={current} pageSize={size} total={total} capped={capped} />
             </>
           )}

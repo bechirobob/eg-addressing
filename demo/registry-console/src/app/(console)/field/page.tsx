@@ -1,11 +1,10 @@
-import { RefLink } from "@/components/registry/code";
 import { countText, Pager } from "@/components/registry/pager";
-import { StateTag } from "@/components/registry/state-tag";
 import { TimeAgo } from "@/components/registry/time";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Panel, PanelTitle } from "@/components/ui/panel";
 import { HourColumns, StageBars } from "@/components/ui/progress";
-import { RowList } from "@/components/ui/row-list";
+import { ListOrTable, RowList, SWITCH } from "@/components/ui/row-list";
+import { VisitTable } from "@/components/registry/visit-table";
 import { ViewAll } from "@/components/ui/view-all";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Meter } from "@/components/ui/tone";
@@ -70,99 +69,57 @@ export default async function FieldPage({ searchParams }: { searchParams: Promis
 
       <Panel tour="field-agents" className="mt-5">
         <PanelTitle title={f.agents.title} note={f.agents.note} />
-        <RowList
-          className="mt-3"
-          items={data.agents.map((a) => ({
-            key: String(a.id),
-            href: null,
-            primary: a.name,
-            secondary: a.district,
-            tertiary: `${f.agents.open}: ${n(a.open)} · ${f.agents.today}: ${n(a.today)}${a.passRate === null ? "" : ` · ${formatShare(locale, a.passRate)}`}`,
-          }))}
-        />
-        <Table wrapperClassName="mt-3 hidden sm:block">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>{f.agents.name}</TableHead>
-              <TableHead>{f.agents.district}</TableHead>
-              <TableHead className="text-right">{f.agents.open}</TableHead>
-              <TableHead className="text-right">{f.agents.today}</TableHead>
-              <TableHead className="w-[28%] min-w-[160px]">{f.agents.passRate}</TableHead>
-              <TableHead className="text-right">{f.agents.last}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.agents.map((a) => (
-              <TableRow key={a.id}>
-                <TableCell className="whitespace-nowrap font-medium">{a.name}</TableCell>
-                <TableCell className="whitespace-nowrap text-ink-2">{a.district}</TableCell>
-                <TableCell className="text-right">{n(a.open)}</TableCell>
-                <TableCell className="text-right text-ink-2">{n(a.today)}</TableCell>
-                <TableCell>
-                  {a.passRate === null ? (
-                    <span className="text-ink-3">–</span>
-                  ) : (
-                    <div className="flex items-center gap-3">
-                      <Meter value={a.passRate} className="min-w-0 flex-1" />
-                      <span className="w-12 shrink-0 text-right text-ink-2">{formatShare(locale, a.passRate)}</span>
-                    </div>
-                  )}
-                </TableCell>
-                <TableCell className="text-right text-ink-2">{a.last ? <TimeAgo value={a.last} /> : "–"}</TableCell>
+        <ListOrTable className="mt-3">
+          <RowList
+            items={data.agents.map((a) => ({
+              key: String(a.id),
+              href: null,
+              primary: a.name,
+              secondary: a.district,
+              tertiary: `${f.agents.open}: ${n(a.open)} · ${f.agents.today}: ${n(a.today)}${a.passRate === null ? "" : ` · ${formatShare(locale, a.passRate)}`}`,
+            }))}
+          />
+          <Table wrapperClassName={SWITCH["3xl"].table}>
+            <TableHeader>
+              <TableRow className="hover:bg-transparent">
+                <TableHead>{f.agents.name}</TableHead>
+                <TableHead className="text-right">{f.agents.open}</TableHead>
+                <TableHead className="text-right">{f.agents.today}</TableHead>
+                <TableHead className="w-[30%] min-w-[150px]">{f.agents.passRate}</TableHead>
+                <TableHead className="text-right">{f.agents.last}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {data.agents.map((a) => (
+                <TableRow key={a.id}>
+                  <TableCell>
+                    <span className="block font-medium">{a.name}</span>
+                    <span className="block text-caption text-ink-3">{a.district}</span>
+                  </TableCell>
+                  <TableCell className="text-right">{n(a.open)}</TableCell>
+                  <TableCell className="text-right text-ink-2">{n(a.today)}</TableCell>
+                  <TableCell>
+                    {a.passRate === null ? (
+                      <span className="text-ink-3">–</span>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <Meter value={a.passRate} className="min-w-0 flex-1" />
+                        <span className="w-12 shrink-0 text-right text-ink-2">{formatShare(locale, a.passRate)}</span>
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap text-right text-ink-2">{a.last ? <TimeAgo value={a.last} /> : "–"}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </ListOrTable>
         <Pager t={t} locale={locale} path="/field" params={flatParams(sp)} page={data.agentsPage} pageSize={agentsSize} total={data.agentsTotal} capped={data.agentsCapped} pageKey="agents" sizeKey="asize" />
       </Panel>
 
       <Panel tour="field-visits" className="mt-5">
         <PanelTitle title={f.visits.title} note={fill(t.common.latest, { shown: n(data.latest.length), total: countText(locale, data.latestTotal, data.latestCapped) })} />
-        <RowList
-          className="mt-3"
-          items={data.latest.map((v) => ({
-            key: v.no,
-            href: `/requests/${v.caseNo}`,
-            primary: <span className="font-mono text-[13px]">{v.no}</span>,
-            secondary: `${v.agent} · ${v.district}`,
-            tertiary: <TimeAgo value={v.updatedAt} />,
-            aside: <StateTag vocab="field" value={v.state} />,
-          }))}
-        />
-        <Table wrapperClassName="mt-3 hidden sm:block">
-          <TableHeader>
-            <TableRow className="hover:bg-transparent">
-              <TableHead>{f.visits.number}</TableHead>
-              <TableHead>{t.requests.cols.number}</TableHead>
-              <TableHead>{f.visits.agent}</TableHead>
-              <TableHead>{t.requests.cols.district}</TableHead>
-              <TableHead>{f.visits.state}</TableHead>
-              <TableHead className="text-right">{f.visits.attempt}</TableHead>
-              <TableHead className="text-right">{f.visits.accuracy}</TableHead>
-              <TableHead className="text-right">{f.visits.updated}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {data.latest.map((v) => (
-              <TableRow key={v.no}>
-                <TableCell className="whitespace-nowrap font-mono text-[13px]">{v.no}</TableCell>
-                <TableCell className="whitespace-nowrap">
-                  <RefLink href={`/requests/${v.caseNo}`}>{v.caseNo}</RefLink>
-                </TableCell>
-                <TableCell className="whitespace-nowrap text-ink-2">{v.agent}</TableCell>
-                <TableCell className="whitespace-nowrap text-ink-2">{v.district}</TableCell>
-                <TableCell>
-                  <StateTag vocab="field" value={v.state} />
-                </TableCell>
-                <TableCell className="text-right text-ink-2">{v.attempt}</TableCell>
-                <TableCell className="text-right text-ink-2">{v.accuracy === null ? "–" : fill(t.common.metres, { n: formatNumber(locale, v.accuracy, { maximumFractionDigits: 1 }) })}</TableCell>
-                <TableCell className="text-right text-ink-2">
-                  <TimeAgo value={v.updatedAt} />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+        <VisitTable rows={data.latest} t={t} locale={locale} className="mt-3" />
         {data.latestTotal > data.latest.length ? <ViewAll href="/field/visits" label={fill(t.common.viewAll, { n: countText(locale, data.latestTotal, data.latestCapped) })} /> : null}
       </Panel>
     </Page>

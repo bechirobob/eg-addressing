@@ -6,7 +6,7 @@ import { countText, Pager } from "@/components/registry/pager";
 import { DateText } from "@/components/registry/time";
 import { Page, PageHeader } from "@/components/ui/page";
 import { Panel } from "@/components/ui/panel";
-import { RowList } from "@/components/ui/row-list";
+import { ListOrTable, RowList, SWITCH } from "@/components/ui/row-list";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fill } from "@/i18n/config";
 import type { Dict } from "@/i18n/en";
@@ -97,67 +97,66 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
           {rows.length === 0 ? (
             <Empty>{t.common.noResults}</Empty>
           ) : (
-            <>
-            <RowList
-              tour="activity-table"
-              className="mt-4"
-              items={rows.map((e) => ({
-                key: String(e.id),
-                href: e.href,
-                lead: <span aria-hidden="true" className="block size-2 rounded-full" style={{ background: eventColour(e) }} />,
-                primary: `${eventTitle(t, e)} · ${e.subjectRef}`,
-                secondary: `${e.fromState ? `${stateWords(t, e.subjectKind, e.fromState)} → ` : ""}${stateWords(t, e.subjectKind, e.toState)}`,
-                tertiary: (
-                  <>
-                    <DateText value={e.at} withTime /> · {e.actorName ?? vocab(t, "actor", e.actorKind)}
-                    {e.district ? ` · ${e.district}` : ""}
-                  </>
-                ),
-              }))}
-            />
-            <Table tall wrapperClassName="mt-4 hidden sm:block" data-tour="activity-table">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>{a.cols.when}</TableHead>
-                  <TableHead data-tour="activity-what">{a.cols.what}</TableHead>
-                  <TableHead>{a.cols.ref}</TableHead>
-                  <TableHead>{a.cols.change}</TableHead>
-                  <TableHead>{a.cols.by}</TableHead>
-                  <TableHead>{a.cols.district}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map((e) => (
-                  <TableRow key={e.id}>
-                    <TableCell className="whitespace-nowrap text-ink-2">
-                      <DateText value={e.at} withTime />
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      <span className="inline-flex items-center gap-2">
-                        <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: eventColour(e) }} />
-                        {eventTitle(t, e)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap">
-                      {e.href ? (
-                        <Link href={e.href} className="font-mono text-[13px] text-ink underline-offset-4 hover:underline">
-                          {e.subjectRef}
-                        </Link>
-                      ) : (
-                        <span className="font-mono text-[13px]">{e.subjectRef}</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-ink-2">
-                      {e.fromState ? `${stateWords(t, e.subjectKind, e.fromState)} → ` : ""}
-                      {stateWords(t, e.subjectKind, e.toState)}
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-ink-2">{e.actorName ?? vocab(t, "actor", e.actorKind)}</TableCell>
-                    <TableCell className="whitespace-nowrap text-ink-2">{e.district ?? "–"}</TableCell>
+            <ListOrTable className="mt-4">
+              <RowList
+                tour="activity-table"
+                items={rows.map((e) => ({
+                  key: String(e.id),
+                  href: e.href,
+                  lead: <span aria-hidden="true" className="block size-2 rounded-full" style={{ background: eventColour(e) }} />,
+                  primary: `${eventTitle(t, e)} · ${e.subjectRef}`,
+                  secondary: `${e.fromState ? `${stateWords(t, e.subjectKind, e.fromState)} → ` : ""}${stateWords(t, e.subjectKind, e.toState)}`,
+                  tertiary: (
+                    <>
+                      <DateText value={e.at} withTime /> · {e.actorName ?? vocab(t, "actor", e.actorKind)}
+                      {e.district ? ` · ${e.district}` : ""}
+                    </>
+                  ),
+                }))}
+              />
+              <Table tall wrapperClassName={SWITCH["3xl"].table} data-tour="activity-table">
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead data-tour="activity-what">{a.cols.what}</TableHead>
+                    <TableHead>{a.cols.change}</TableHead>
+                    <TableHead>{a.cols.by}</TableHead>
+                    <TableHead className="text-right">{a.cols.when}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            </>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((e) => (
+                    <TableRow key={e.id}>
+                      <TableCell>
+                        <span className="flex items-center gap-2">
+                          <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ background: eventColour(e) }} />
+                          {eventTitle(t, e)}
+                        </span>
+                        <span className="block pl-4">
+                          {e.href ? (
+                            <Link href={e.href} className="font-mono text-caption text-ink-3 underline-offset-4 hover:text-ink hover:underline">
+                              {e.subjectRef}
+                            </Link>
+                          ) : (
+                            <span className="font-mono text-caption text-ink-3">{e.subjectRef}</span>
+                          )}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-ink-2">
+                        {e.fromState ? `${stateWords(t, e.subjectKind, e.fromState)} → ` : ""}
+                        {stateWords(t, e.subjectKind, e.toState)}
+                      </TableCell>
+                      <TableCell className="text-ink-2">
+                        {e.actorName ?? vocab(t, "actor", e.actorKind)}
+                        <span className="block text-caption text-ink-3">{e.district ?? "–"}</span>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-ink-2">
+                        <DateText value={e.at} withTime />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </ListOrTable>
           )}
           <Pager t={t} locale={locale} path="/activity" params={flatParams(sp)} page={current} pageSize={size} total={total} capped={capped} />
         </Filtered>

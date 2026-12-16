@@ -64,6 +64,10 @@ export const tourText: Record<"en" | "es", TourText> = {
         title: "Sections and their colours",
         body: "The sections follow the work in order: the register, then requests, field visits, evidence review and publication.\n\nEach stage keeps one colour on every page: [[blue]] blue for requests, [[teal]] teal for field visits, [[magenta]] magenta for evidence and [[green]] green for the register. [[red]] Red always means **someone has to act**.",
       },
+      rail: {
+        title: "Make room",
+        body: "This button folds the sidebar to a strip of icons, and so does the **[** key. Tables then get the whole width. The console remembers your choice.",
+      },
       tabs: {
         title: "Getting around",
         body: "The four busiest sections sit along the bottom: Overview, Map, Addresses and Requests. **More** opens every other section.\n\nEach stage keeps one colour on every page: [[blue]] blue for requests, [[teal]] teal for field visits, [[magenta]] magenta for evidence and [[green]] green for the register. [[red]] Red always means **someone has to act**.",
@@ -114,7 +118,7 @@ export const tourText: Record<"en" | "es", TourText> = {
       },
       "requests-table": {
         title: "Requests",
-        body: "Every request to register an address, whether it came from a resident, a field sweep, an import or the registry office. Each row shows where it stands and **how long it has waited**.\n\nA request ends on the register, rejected, or closed because the place is already registered. Select a number to see its whole timeline.",
+        body: "Every request to register an address, whether it came from a resident, a field sweep, an import or the registry office. Each row shows where it stands and **how long it has waited**. The coloured icon under **From** says where it came from; choose one in the key above the table to see only those.\n\nA request ends on the register, rejected, or closed because the place is already registered. Select a number to see its whole timeline.",
       },
       "field-figures": {
         title: "Field visits",
@@ -179,6 +183,10 @@ export const tourText: Record<"en" | "es", TourText> = {
         title: "Las secciones y sus colores",
         body: "Las secciones siguen el orden del trabajo: el registro, después las solicitudes, las visitas de campo, la revisión de pruebas y la publicación.\n\nCada etapa conserva su color en todas las páginas: [[blue]] azul para las solicitudes, [[teal]] turquesa para las visitas, [[magenta]] magenta para las pruebas y [[green]] verde para el registro. [[red]] El rojo siempre indica que **alguien tiene que actuar**.",
       },
+      rail: {
+        title: "Ganar espacio",
+        body: "Este botón pliega la barra lateral a una franja de iconos, y la tecla **[** también. Las tablas ocupan entonces todo el ancho. La consola recuerda su elección.",
+      },
       tabs: {
         title: "Cómo moverse",
         body: "Las cuatro secciones más usadas están abajo: Resumen, Mapa, Direcciones y Solicitudes. **Más** abre todas las demás.\n\nCada etapa conserva su color en todas las páginas: [[blue]] azul para las solicitudes, [[teal]] turquesa para las visitas, [[magenta]] magenta para las pruebas y [[green]] verde para el registro. [[red]] El rojo siempre indica que **alguien tiene que actuar**.",
@@ -229,7 +237,7 @@ export const tourText: Record<"en" | "es", TourText> = {
       },
       "requests-table": {
         title: "Solicitudes",
-        body: "Todas las solicitudes para registrar una dirección, vengan de un vecino, de un barrido de campo, de una importación o de la oficina del registro. Cada fila muestra en qué punto está y **cuánto lleva esperando**.\n\nUna solicitud termina en el registro, rechazada o cerrada porque el lugar ya estaba registrado. Pulse un número para ver todo su recorrido.",
+        body: "Todas las solicitudes para registrar una dirección, vengan de un vecino, de un barrido de campo, de una importación o de la oficina del registro. Cada fila muestra en qué punto está y **cuánto lleva esperando**. El icono de color en **Origen** indica de dónde vino; elija uno en la clave sobre la tabla para ver solo esos.\n\nUna solicitud termina en el registro, rechazada o cerrada porque el lugar ya estaba registrado. Pulse un número para ver todo su recorrido.",
       },
       "field-figures": {
         title: "Visitas de campo",

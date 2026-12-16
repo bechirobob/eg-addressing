@@ -6,7 +6,8 @@ import { Page, PageHeader } from "@/components/ui/page";
 import { countText } from "@/components/registry/pager";
 import { Panel, PanelTitle } from "@/components/ui/panel";
 import { BarList, SplitBar } from "@/components/ui/progress";
-import { RowList } from "@/components/ui/row-list";
+import { ListOrTable, RowList, SWITCH } from "@/components/ui/row-list";
+import { vocab } from "@/lib/vocab";
 import { ViewAll } from "@/components/ui/view-all";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fill, formatNumber, formatShare } from "@/i18n/config";
@@ -71,45 +72,48 @@ export default async function ReviewPage() {
             <Empty>{r.queue.empty}</Empty>
           ) : (
             <>
-            <RowList
-              className="mt-3"
-              items={data.waiting.map((v) => ({
-                key: v.no,
-                href: `/requests/${v.caseNo}`,
-                primary: <span className="font-mono text-[13px]">{v.no}</span>,
-                secondary: `${v.agent} · ${v.district}`,
-                tertiary: `${r.cols.evidence}: ${v.evidence} · ${metres(v.accuracy)}`,
-                aside: <Wait hours={hoursSince(v.capturedAt)} />,
-              }))}
-            />
-            <Table wrapperClassName="mt-3 hidden sm:block">
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>{r.cols.visit}</TableHead>
-                  <TableHead>{r.cols.district}</TableHead>
-                  <TableHead>{r.cols.agent}</TableHead>
-                  <TableHead className="text-right">{r.cols.accuracy}</TableHead>
-                  <TableHead className="text-right">{r.cols.evidence}</TableHead>
-                  <TableHead className="text-right">{r.cols.waiting}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {data.waiting.map((v) => (
-                  <TableRow key={v.no}>
-                    <TableCell className="whitespace-nowrap">
-                      <RefLink href={`/requests/${v.caseNo}`}>{v.no}</RefLink>
-                    </TableCell>
-                    <TableCell className="whitespace-nowrap text-ink-2">{v.district}</TableCell>
-                    <TableCell className="whitespace-nowrap text-ink-2">{v.agent}</TableCell>
-                    <TableCell className="text-right text-ink-2">{metres(v.accuracy)}</TableCell>
-                    <TableCell className="text-right text-ink-2">{v.evidence}</TableCell>
-                    <TableCell className="text-right">
-                      <Wait hours={hoursSince(v.capturedAt)} />
-                    </TableCell>
+            <ListOrTable className="mt-3">
+              <RowList
+                until="xl"
+                items={data.waiting.map((v) => ({
+                  key: v.no,
+                  href: `/requests/${v.caseNo}`,
+                  primary: <span className="font-mono text-[13px]">{v.no}</span>,
+                  secondary: `${v.agent} · ${v.district}`,
+                  tertiary: `${r.cols.evidence}: ${v.evidence} · ${metres(v.accuracy)}`,
+                  aside: <Wait hours={hoursSince(v.capturedAt)} />,
+                }))}
+              />
+              <Table wrapperClassName={SWITCH.xl.table}>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>{r.cols.visit}</TableHead>
+                    <TableHead>{r.cols.agent}</TableHead>
+                    <TableHead className="text-right">{r.cols.accuracy}</TableHead>
+                    <TableHead className="text-right">{r.cols.evidence}</TableHead>
+                    <TableHead className="text-right">{r.cols.waiting}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {data.waiting.map((v) => (
+                    <TableRow key={v.no}>
+                      <TableCell className="whitespace-nowrap">
+                        <RefLink href={`/requests/${v.caseNo}`}>{v.no}</RefLink>
+                      </TableCell>
+                      <TableCell className="text-ink-2">
+                        {v.agent}
+                        <span className="block text-caption text-ink-3">{v.district}</span>
+                      </TableCell>
+                      <TableCell className="whitespace-nowrap text-right text-ink-2">{metres(v.accuracy)}</TableCell>
+                      <TableCell className="text-right text-ink-2">{v.evidence}</TableCell>
+                      <TableCell className="whitespace-nowrap text-right">
+                        <Wait hours={hoursSince(v.capturedAt)} />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </ListOrTable>
             {data.figures.waiting > data.waiting.length ? <ViewAll href="/field/visits?view=waiting" label={fill(t.common.viewAll, { n: n(data.figures.waiting) })} /> : null}
             </>
           )}
@@ -117,43 +121,43 @@ export default async function ReviewPage() {
 
         <Panel tour="review-decided">
           <PanelTitle title={r.decided.title} note={r.decided.note} />
-          <RowList
-            className="mt-3"
-            items={data.decided.map((v) => ({
-              key: v.no,
-              href: `/requests/${v.caseNo}`,
-              primary: <span className="font-mono text-[13px]">{v.no}</span>,
-              secondary: v.reviewer ?? "–",
-              tertiary: v.reviewedAt ? <TimeAgo value={v.reviewedAt} /> : "–",
-              aside: v.quality ? <StateTag vocab="quality" value={v.quality} /> : undefined,
-            }))}
-          />
-          <Table wrapperClassName="mt-3 hidden sm:block">
-            <TableHeader>
-              <TableRow className="hover:bg-transparent">
-                <TableHead>{r.cols.visit}</TableHead>
-                <TableHead>{r.cols.reviewer}</TableHead>
-                <TableHead>{r.cols.result}</TableHead>
-                <TableHead>{t.field.visits.state}</TableHead>
-                <TableHead className="text-right">{r.cols.decided}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {data.decided.map((v) => (
-                <TableRow key={v.no}>
-                  <TableCell className="whitespace-nowrap">
-                    <RefLink href={`/requests/${v.caseNo}`}>{v.no}</RefLink>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap text-ink-2">{v.reviewer ?? "–"}</TableCell>
-                  <TableCell>{v.quality ? <StateTag vocab="quality" value={v.quality} /> : "–"}</TableCell>
-                  <TableCell>
-                    <StateTag vocab="field" value={v.state} />
-                  </TableCell>
-                  <TableCell className="text-right text-ink-2">{v.reviewedAt ? <TimeAgo value={v.reviewedAt} /> : "–"}</TableCell>
+          <ListOrTable className="mt-3">
+            <RowList
+              until="xl"
+              items={data.decided.map((v) => ({
+                key: v.no,
+                href: `/requests/${v.caseNo}`,
+                primary: <span className="font-mono text-[13px]">{v.no}</span>,
+                secondary: v.reviewer ?? "–",
+                tertiary: v.reviewedAt ? <TimeAgo value={v.reviewedAt} /> : "–",
+                aside: v.quality ? <StateTag vocab="quality" value={v.quality} /> : undefined,
+              }))}
+            />
+            <Table wrapperClassName={SWITCH.xl.table}>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>{r.cols.visit}</TableHead>
+                  <TableHead>{r.cols.result}</TableHead>
+                  <TableHead className="text-right">{r.cols.decided}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {data.decided.map((v) => (
+                  <TableRow key={v.no}>
+                    <TableCell>
+                      <RefLink href={`/requests/${v.caseNo}`}>{v.no}</RefLink>
+                      <span className="block text-caption text-ink-3">{v.reviewer ?? "–"}</span>
+                    </TableCell>
+                    <TableCell>
+                      {v.quality ? <StateTag vocab="quality" value={v.quality} /> : "–"}
+                      <span className="block pl-5 text-caption text-ink-3">{vocab(t, "field", v.state)}</span>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-right text-ink-2">{v.reviewedAt ? <TimeAgo value={v.reviewedAt} /> : "–"}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </ListOrTable>
           {data.decidedTotal > data.decided.length ? <ViewAll href="/field/visits?view=decided" label={fill(t.common.viewAll, { n: countText(locale, data.decidedTotal, data.decidedCapped) })} /> : null}
         </Panel>
       </div>

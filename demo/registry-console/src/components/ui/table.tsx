@@ -1,8 +1,11 @@
 // shadcn/ui Table on the console's tokens: hairline rows, a light hover wash, caption-size
-// headings in weight 500, tabular figures. The wrapper scrolls sideways on narrow screens; `relative` keeps
-// screen-reader-only text inside it from widening the page. A scroll box clips on every side, so
-// the wrapper reaches 8px past the table on both sides and pads back in: a tag nested in the
-// first column hangs into that gutter instead of losing its left padding.
+// headings in weight 500, tabular figures. Tables are built to fit the width at which ListOrTable
+// shows them (two-line cells instead of extra columns, wrapping text); the sideways scroll on the
+// wrapper is only a last resort for very long words. Cells align to the top so a one-line cell
+// sits on the first line of its two-line neighbours. `relative` keeps screen-reader-only text
+// inside the wrapper from widening the page. A scroll box clips on every side, so the wrapper
+// reaches 8px past the table on both sides and pads back in: a tag nested in the first column
+// hangs into that gutter instead of losing its left padding.
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +38,7 @@ function TableHead({ className, ...props }: ComponentProps<"th">) {
 }
 
 function TableCell({ className, ...props }: ComponentProps<"td">) {
-  return <td data-slot="table-cell" className={cn("px-3 py-2.5 align-middle first:pl-0 last:pr-0", className)} {...props} />;
+  return <td data-slot="table-cell" className={cn("px-3 py-2.5 align-top first:pl-0 last:pr-0", className)} {...props} />;
 }
 
 function TableCaption({ className, ...props }: ComponentProps<"caption">) {

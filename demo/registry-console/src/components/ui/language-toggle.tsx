@@ -7,7 +7,7 @@ import { useI18n } from "@/i18n/client";
 import { LOCALES } from "@/i18n/config";
 import { spring } from "@/lib/motion";
 
-export function LanguageToggle({ tone = "light", size = "md" }: { tone?: "light" | "dark"; size?: "sm" | "md" }) {
+export function LanguageToggle({ tone = "light", size = "md", className = "" }: { tone?: "light" | "dark"; size?: "sm" | "md"; className?: string }) {
   const { locale, t } = useI18n();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -19,7 +19,7 @@ export function LanguageToggle({ tone = "light", size = "md" }: { tone?: "light"
       role="radiogroup"
       aria-label={t.common.language}
       aria-busy={pending}
-      className={`relative inline-flex ${size === "sm" ? "h-8" : "h-9"} items-center rounded-[var(--radius-sm)] p-0.5 ${dark ? "bg-white/10" : "bg-sheet ring-1 ring-line"}`}
+      className={`relative inline-flex ${size === "sm" ? "h-8" : "h-9"} items-center rounded-[var(--radius-sm)] p-0.5 ${dark ? "bg-white/10" : "bg-sheet ring-1 ring-line"} ${className}`}
     >
       {LOCALES.map((value) => {
         const active = value === locale;

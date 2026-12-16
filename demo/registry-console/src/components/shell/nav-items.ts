@@ -2,13 +2,13 @@ import {
   Activity,
   ClipboardList,
   FilePenLine,
-  Gauge,
   LayoutDashboard,
   Map,
   MapPin,
   MapPinned,
   Newspaper,
   ScanSearch,
+  Server,
   Smartphone,
   type LucideIcon,
 } from "lucide-react";
@@ -38,5 +38,5 @@ export const NAV: NavItem[] = [
   { key: "corrections", href: "/corrections", icon: FilePenLine, group: "work" },
   { key: "releases", href: "/releases", icon: Newspaper, group: "publication" },
   { key: "activity", href: "/activity", icon: Activity, group: "system" },
-  { key: "system", href: "/system", icon: Gauge, group: "system" },
+  { key: "system", href: "/system", icon: Server, group: "system" },
 ];

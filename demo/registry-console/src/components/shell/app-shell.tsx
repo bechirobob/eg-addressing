@@ -1,13 +1,14 @@
 "use client";
 
 // The console frame: a white sidebar on the left with the register's sections in groups, a top
-// bar with search and the live clock, the simulated-data strip, then the page. On phones it works
-// like an installed app: a short top bar, a tab bar at the bottom for the four busiest sections,
-// and every other section in a sheet that rises from the bottom. The active section sits on a grey
-// ground that slides between items as the page changes.
+// bar with search and the live clock, the simulated-data strip, then the page. The sidebar folds to
+// a rail of icons (button in the top bar, "[" or Cmd/Ctrl+B) so tables get the room on laptops; the
+// choice is remembered. On phones it works like an installed app: a short top bar, a tab bar at the
+// bottom for the four busiest sections, and every other section in a sheet that rises from the
+// bottom. The active section sits on a grey ground that slides between items as the page changes.
 
 import { AnimatePresence, motion, useDragControls } from "motion/react";
-import { Ellipsis, Search, X } from "lucide-react";
+import { Ellipsis, PanelLeftClose, PanelLeftOpen, Search, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -15,10 +16,12 @@ import { LiveProvider } from "@/components/live/live-provider";
 import { BeCoreOpsMark, BeCoreOpsSignature } from "@/components/ui/becoreops";
 import { Emblem } from "@/components/ui/brand";
 import { LanguageToggle } from "@/components/ui/language-toggle";
+import { Tooltip } from "@/components/ui/tooltip";
 import { TourButton, TourProvider } from "@/components/tour/tour";
 import { useI18n } from "@/i18n/client";
 import { BASE_PATH } from "@/lib/base-path";
 import { spring } from "@/lib/motion";
+import { useRail } from "@/lib/rail";
 import { CommandMenu, SearchShortcut, type CommandPage } from "./command-menu";
 import { LiveClock } from "./live-clock";
 import { NAV, NAV_GROUPS, type NavItem, type NavKey } from "./nav-items";
@@ -53,12 +56,14 @@ function Masthead() {
   const { t } = useI18n();
   return (
     <StartLink className="flex min-w-0 flex-col items-start gap-4 rounded-[var(--radius-sm)]">
-      <BeCoreOpsMark height={18} />
+      <span className="flex rail-folded:hidden">
+        <BeCoreOpsMark height={18} />
+      </span>
       <motion.span initial="hidden" animate="shown" whileHover="lively" className="flex min-w-0 items-center gap-2.5">
         <span className="flex shrink-0">
           <Emblem height={30} />
         </span>
-        <span className="flex min-w-0 flex-col">
+        <span className="flex min-w-0 flex-col rail-folded:sr-only">
           <span className="line-clamp-2 text-[14px] font-semibold leading-[17px] text-ink">{t.board.title}</span>
           <span className="truncate text-caption leading-4 text-ink-3">{t.common.republic}</span>
         </span>
@@ -82,52 +87,54 @@ function CompactMasthead() {
 }
 
 /**
- * Each section's icon tile, tinted at rest and solid for the page in view. Tiles take the colour of
- * the stage they belong to, the same colour that stage has in every chart: green the register,
- * blue requests, teal field visits, magenta evidence and yellow corrections. Ink marks the
- * overview and releases, grey the system pages. Red stays out so it keeps meaning trouble.
+ * Each section's icon colour: the colour its stage has in every chart. Green the register, blue
+ * requests, teal field visits, magenta evidence review. Corrections stay ink because their stage
+ * colour, yellow, is too light for a line drawing on white. Ink marks the overview and releases,
+ * grey the system pages. Red stays out so it keeps meaning trouble.
  */
-const TILE: Record<NavKey, { rest: string; active: string }> = {
-  overview: { rest: "bg-sheet text-ink ring-1 ring-inset ring-line group-hover:bg-line-soft", active: "bg-ink text-paper" },
-  map: { rest: "bg-field text-green group-hover:bg-field-2", active: "bg-green text-paper" },
-  addresses: { rest: "bg-field text-green group-hover:bg-field-2", active: "bg-green text-paper" },
-  places: { rest: "bg-field text-green group-hover:bg-field-2", active: "bg-green text-paper" },
-  requests: { rest: "bg-blue-soft text-blue-ink group-hover:bg-blue/20", active: "bg-blue text-paper" },
-  field: { rest: "bg-teal-soft text-teal-ink group-hover:bg-teal/20", active: "bg-teal text-paper" },
-  review: { rest: "bg-magenta-soft text-magenta-ink group-hover:bg-magenta/15", active: "bg-magenta text-paper" },
-  corrections: { rest: "bg-signal-soft text-ink group-hover:bg-signal/45", active: "bg-signal text-ink" },
-  releases: { rest: "bg-sheet text-ink ring-1 ring-inset ring-line group-hover:bg-line-soft", active: "bg-ink text-paper" },
-  activity: { rest: "bg-sheet text-ink-3 group-hover:bg-line-soft", active: "bg-ink-3 text-paper" },
-  system: { rest: "bg-sheet text-ink-3 group-hover:bg-line-soft", active: "bg-ink-3 text-paper" },
+const GLYPH: Record<NavKey, string> = {
+  overview: "text-ink",
+  map: "text-green",
+  addresses: "text-green",
+  places: "text-green",
+  requests: "text-blue",
+  field: "text-teal-ink",
+  review: "text-magenta",
+  corrections: "text-ink",
+  releases: "text-ink",
+  activity: "text-ink-3",
+  system: "text-ink-3",
 };
 
 /** Sections in their groups. `layoutGroup` keeps the sliding bar of the sidebar and the sheet apart. */
-function SectionList({ pathname, label, layoutGroup, tour }: { pathname: string; label: (item: NavItem) => string; layoutGroup: string; tour?: string }) {
+function SectionList({ pathname, label, layoutGroup, tour, folded = false }: { pathname: string; label: (item: NavItem) => string; layoutGroup: string; tour?: string; folded?: boolean }) {
   const { t } = useI18n();
   return (
-    <nav aria-label={t.nav.sections} data-tour={tour} className="flex flex-col gap-5">
+    <nav aria-label={t.nav.sections} data-tour={tour} className="flex flex-col gap-5 rail-folded:gap-3">
       {NAV_GROUPS.map((group) => (
-        <div key={group}>
-          <p className="px-2 pb-1.5 text-caption font-medium text-ink-3">{t.nav.groups[group]}</p>
+        <div key={group} className="rail-folded:border-t rail-folded:border-line-soft rail-folded:pt-3 rail-folded:first:border-t-0 rail-folded:first:pt-0">
+          <p className="px-2 pb-1.5 text-caption font-medium text-ink-3 rail-folded:sr-only">{t.nav.groups[group]}</p>
           <ul className="flex flex-col gap-[2px]">
             {NAV.filter((item) => item.group === group).map((item) => {
               const Icon = item.icon;
               const active = isActive(pathname, item.href);
               return (
                 <li key={item.key}>
-                  <Link
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    className={`group relative flex h-10 items-center gap-2.5 rounded-[var(--radius-sm)] px-2 text-body-sm transition-colors duration-150 ${
-                      active ? "font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
-                    }`}
-                  >
-                    {active ? <motion.span layoutId={`${layoutGroup}-active`} transition={spring.ui} className="absolute inset-0 rounded-[var(--radius-sm)] bg-sheet" /> : null}
-                    <span aria-hidden="true" className={`relative grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] transition-colors duration-200 ${active ? TILE[item.key].active : TILE[item.key].rest}`}>
-                      <Icon className="size-3.5" strokeWidth={2.25} />
-                    </span>
-                    <span className="relative truncate">{label(item)}</span>
-                  </Link>
+                  <Tooltip label={label(item)} side="right" disabled={!folded} className="flex w-full">
+                    <Link
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`group relative flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-2 text-body-sm transition-colors duration-150 ${
+                        active ? "font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
+                      }`}
+                    >
+                      {active ? <motion.span layoutId={`${layoutGroup}-active`} transition={spring.ui} className="absolute inset-0 rounded-[var(--radius-sm)] bg-sheet ring-1 ring-inset ring-line" /> : null}
+                      <span aria-hidden="true" className="relative grid size-6 shrink-0 place-items-center">
+                        <Icon className={`size-[18px] ${GLYPH[item.key]}`} strokeWidth={active ? 2.25 : 2} />
+                      </span>
+                      <span className="relative truncate rail-folded:sr-only">{label(item)}</span>
+                    </Link>
+                  </Tooltip>
                 </li>
               );
             })}
@@ -153,8 +160,8 @@ function TabBar({ pathname, moreOpen, onMore }: { pathname: string; moreOpen: bo
           return (
             <li key={item.key} className="min-w-0">
               <Link href={item.href} aria-current={active ? "page" : undefined} className={`${cell} ${active ? "font-medium text-ink" : "text-ink-3"}`}>
-                <span aria-hidden="true" className={`grid h-7 w-10 place-items-center rounded-[var(--radius-sm)] transition-colors duration-200 ${active ? TILE[item.key].active : TILE[item.key].rest}`}>
-                  <Icon className="size-4" strokeWidth={2.25} />
+                <span aria-hidden="true" className="grid h-7 w-10 place-items-center">
+                  <Icon className={`size-[22px] transition-colors duration-200 ${active ? GLYPH[item.key] : "text-ink-3"}`} strokeWidth={active ? 2.25 : 1.75} />
                 </span>
                 <span className="max-w-full truncate px-0.5">{t.nav.tab[item.key as keyof typeof t.nav.tab]}</span>
               </Link>
@@ -163,8 +170,8 @@ function TabBar({ pathname, moreOpen, onMore }: { pathname: string; moreOpen: bo
         })}
         <li className="min-w-0">
           <button type="button" onClick={onMore} aria-expanded={moreOpen} aria-controls="section-menu" className={`${cell} ${elsewhere || moreOpen ? "font-medium text-ink" : "text-ink-3"}`}>
-            <span aria-hidden="true" className={`grid h-7 w-10 place-items-center rounded-[var(--radius-sm)] transition-colors duration-200 ${elsewhere ? "bg-ink text-paper" : "bg-sheet text-ink ring-1 ring-inset ring-line"}`}>
-              <Ellipsis className="size-4" strokeWidth={2.25} />
+            <span aria-hidden="true" className="grid h-7 w-10 place-items-center">
+              <Ellipsis className={`size-[22px] transition-colors duration-200 ${elsewhere || moreOpen ? "text-ink" : "text-ink-3"}`} strokeWidth={elsewhere ? 2.25 : 1.75} />
             </span>
             <span className="max-w-full truncate px-0.5">{t.nav.more}</span>
           </button>
@@ -180,6 +187,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const drag = useDragControls();
+  const rail = useRail();
+  const railLabel = rail.folded ? t.nav.expand : t.nav.collapse;
 
   useEffect(() => setMenuOpen(false), [pathname]);
   useEffect(() => {
@@ -196,17 +205,20 @@ export function AppShell({ children }: { children: ReactNode }) {
     <LiveProvider>
       <TourProvider>
       <div className="flex min-h-dvh bg-paper">
-        <aside className="sticky top-0 hidden h-dvh w-[240px] shrink-0 flex-col border-r border-line-soft bg-paper lg:flex">
-          <div className="shrink-0 px-5 pb-4 pt-5">
+        <aside
+          id="console-sidebar"
+          className="sticky top-0 hidden h-dvh w-[240px] shrink-0 flex-col overflow-hidden border-r border-line-soft bg-paper transition-[width] duration-200 ease-out motion-reduce:transition-none lg:flex rail-folded:w-16"
+        >
+          <div className="shrink-0 px-5 pb-4 pt-5 rail-folded:px-[19px]">
             <Masthead />
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-3 pb-5 pt-2">
-            <SectionList pathname={pathname} label={label} layoutGroup="sidebar" tour="nav" />
+          <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-3 pb-5 pt-2">
+            <SectionList pathname={pathname} label={label} layoutGroup="sidebar" tour="nav" folded={rail.folded} />
           </div>
           <div className="flex shrink-0 flex-col gap-2 border-t border-line-soft px-3 py-3">
             <TourButton variant="row" />
             <div data-tour="language" className="self-start">
-              <LanguageToggle size="sm" />
+              <LanguageToggle size="sm" className="rail-folded:h-auto rail-folded:flex-col" />
             </div>
           </div>
         </aside>
@@ -216,6 +228,22 @@ export function AppShell({ children }: { children: ReactNode }) {
             <div className="flex h-14 items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:h-16 lg:px-8">
               <div className="min-w-0 lg:hidden">
                 <CompactMasthead />
+              </div>
+              <div className="hidden lg:flex">
+                <Tooltip label={`${railLabel} ([)`}>
+                  <button
+                    type="button"
+                    onClick={rail.toggle}
+                    aria-expanded={!rail.folded}
+                    aria-controls="console-sidebar"
+                    aria-keyshortcuts="[ Meta+B Control+B"
+                    aria-label={railLabel}
+                    data-tour="rail"
+                    className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-sm)] text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink active:scale-[0.94]"
+                  >
+                    {rail.folded ? <PanelLeftOpen className="size-5" aria-hidden="true" /> : <PanelLeftClose className="size-5" aria-hidden="true" />}
+                  </button>
+                </Tooltip>
               </div>
               <button
                 type="button"

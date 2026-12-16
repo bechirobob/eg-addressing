@@ -15,7 +15,8 @@ export type FilterField =
   | { key: string; kind: "search"; label: string; width?: string }
   | { key: string; kind: "select"; label: string; options: { value: string; label: string }[] };
 
-export function Filtered({ fields, total, children, tour }: { fields: FilterField[]; total?: ReactNode; children: ReactNode; tour?: string }) {
+/** `also` names URL filters set outside these fields (such as a table key) that "Clear filters" should count. */
+export function Filtered({ fields, total, children, tour, also = [] }: { fields: FilterField[]; total?: ReactNode; children: ReactNode; tour?: string; also?: string[] }) {
   const { t } = useI18n();
   const router = useRouter();
   const pathname = usePathname();
@@ -31,7 +32,7 @@ export function Filtered({ fields, total, children, tour }: { fields: FilterFiel
     startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
   };
 
-  const active = fields.some((f) => params.get(f.key));
+  const active = fields.some((f) => params.get(f.key)) || also.some((key) => params.get(key));
   const chosen = fields.filter((f) => f.kind === "select" && params.get(f.key)).length;
   const folding = fields.some((f) => f.kind === "select");
   const [open, setOpen] = useState(false);

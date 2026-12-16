@@ -11,11 +11,13 @@ import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { buttonClass } from "@/components/ui/button";
+import { Tooltip } from "@/components/ui/tooltip";
 import { useI18n } from "@/i18n/client";
 import { fill } from "@/i18n/config";
 import { tourText } from "@/i18n/tour";
 import { withBase, withoutBase } from "@/lib/base-path";
 import { spring } from "@/lib/motion";
+import { useRailFolded } from "@/lib/rail";
 import { useReducedMotion } from "@/lib/use-reduced-motion";
 import { TOUR_STEPS, type TourStep, type TourStepId } from "./steps";
 
@@ -538,6 +540,7 @@ export function TourButton({ variant = "row" }: { variant?: "row" | "icon" }) {
   const { locale } = useI18n();
   const label = tourText[locale].ui.guide;
   const { open, running } = useTour();
+  const folded = useRailFolded();
   if (variant === "icon") {
     return (
       <button
@@ -552,19 +555,18 @@ export function TourButton({ variant = "row" }: { variant?: "row" | "icon" }) {
     );
   }
   return (
-    <button
-      type="button"
-      data-tour="tour"
-      onClick={open}
-      className="group relative flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-2 text-body-sm text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink"
-    >
-      <span
-        aria-hidden="true"
-        className={`relative grid size-6 shrink-0 place-items-center rounded-[var(--radius-sm)] transition-colors duration-200 ${running ? "bg-green text-paper" : "bg-field text-green group-hover:bg-field-2"}`}
+    <Tooltip label={label} side="right" disabled={!folded} className="flex w-full">
+      <button
+        type="button"
+        data-tour="tour"
+        onClick={open}
+        className={`group relative flex h-10 w-full items-center gap-2.5 rounded-[var(--radius-sm)] px-2 text-body-sm transition-colors duration-150 hover:bg-hover hover:text-ink ${running ? "font-medium text-ink" : "text-ink-2"}`}
       >
-        <Compass className="size-3.5" strokeWidth={2.25} />
-      </span>
-      <span className="truncate">{label}</span>
-    </button>
+        <span aria-hidden="true" className="relative grid size-6 shrink-0 place-items-center">
+          <Compass className="size-[18px] text-green" strokeWidth={running ? 2.25 : 2} />
+        </span>
+        <span className="truncate rail-folded:sr-only">{label}</span>
+      </button>
+    </Tooltip>
   );
 }

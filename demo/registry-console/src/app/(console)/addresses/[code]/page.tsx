@@ -11,6 +11,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { ViewAll } from "@/components/ui/view-all";
 import { Page } from "@/components/ui/page";
 import { Panel, PanelTitle } from "@/components/ui/panel";
+import { ListOrTable, RowList, SWITCH } from "@/components/ui/row-list";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { fill, formatNumber } from "@/i18n/config";
@@ -136,7 +137,7 @@ export default async function RecordPage({ params }: { params: Promise<{ code: s
 
       <Panel tour="record-tabs" className="mt-5">
         <Tabs defaultValue="history">
-          <TabsList variant="line" className="w-full">
+          <TabsList variant="line" className="w-full max-sm:grid max-sm:h-auto max-sm:grid-cols-3 max-sm:gap-x-3 max-sm:gap-y-0">
             <TabsTrigger value="history">
               {r.tabs.history} <Count n={parts.historyTotal} />
             </TabsTrigger>
@@ -163,70 +164,106 @@ export default async function RecordPage({ params }: { params: Promise<{ code: s
           </TabsContent>
 
           <TabsContent value="versions">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>{r.versionCols.version}</TableHead>
-                  <TableHead>{r.versionCols.label}</TableHead>
-                  <TableHead>{r.versionCols.reason}</TableHead>
-                  <TableHead>{r.versionCols.state}</TableHead>
-                  <TableHead>{r.versionCols.from}</TableHead>
-                  <TableHead>{r.versionCols.to}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {parts.versions.map((v) => (
-                  <TableRow key={v.version}>
-                    <TableCell className="whitespace-nowrap">
-                      {v.version}
-                      {v.to === null ? <span className="ml-2 text-caption text-ink">{r.current}</span> : null}
-                    </TableCell>
-                    <TableCell className="max-w-[360px] text-ink-2">{v.label}</TableCell>
-                    <TableCell className="whitespace-nowrap text-ink-2">{v.reason ? vocab(t, "correction", v.reason) : r.firstVersion}</TableCell>
-                    <TableCell>
-                      <StateTag vocab="record" value={v.state} />
-                    </TableCell>
-                    <TableCell className="text-ink-2">
-                      <DateText value={v.from} withTime />
-                    </TableCell>
-                    <TableCell className="text-ink-2">
-                      <DateText value={v.to} withTime />
-                    </TableCell>
+            <ListOrTable>
+              <RowList
+                until="xl"
+                items={parts.versions.map((v) => ({
+                  key: String(v.version),
+                  href: null,
+                  primary: (
+                    <>
+                      {r.versionCols.version} {v.version}
+                      {v.to === null ? <span className="ml-2 text-caption font-normal text-ink-2">{r.current}</span> : null}
+                    </>
+                  ),
+                  secondary: v.label,
+                  tertiary: v.reason ? vocab(t, "correction", v.reason) : r.firstVersion,
+                  aside: <StateTag vocab="record" value={v.state} />,
+                }))}
+              />
+              <Table wrapperClassName={SWITCH.xl.table}>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>{r.versionCols.version}</TableHead>
+                    <TableHead>{r.versionCols.label}</TableHead>
+                    <TableHead>{r.versionCols.state}</TableHead>
+                    <TableHead className="text-right">{r.versionCols.from}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {parts.versions.map((v) => (
+                    <TableRow key={v.version}>
+                      <TableCell className="whitespace-nowrap">
+                        {v.version}
+                        {v.to === null ? <span className="block text-caption text-ink-3">{r.current}</span> : null}
+                      </TableCell>
+                      <TableCell className="text-ink-2">
+                        {v.label}
+                        <span className="block text-caption text-ink-3">{v.reason ? vocab(t, "correction", v.reason) : r.firstVersion}</span>
+                      </TableCell>
+                      <TableCell>
+                        <StateTag vocab="record" value={v.state} />
+                      </TableCell>
+                      <TableCell className="text-right text-ink-2">
+                        <DateText value={v.from} withTime />
+                        {v.to ? (
+                          <span className="block text-caption text-ink-3">
+                            {r.versionCols.to} <DateText value={v.to} withTime />
+                          </span>
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </ListOrTable>
           </TabsContent>
 
           <TabsContent value="codes">
-            <Table>
-              <TableHeader>
-                <TableRow className="hover:bg-transparent">
-                  <TableHead>{r.codeCols.code}</TableHead>
-                  <TableHead>{r.codeCols.state}</TableHead>
-                  <TableHead>{r.codeCols.issued}</TableHead>
-                  <TableHead>{r.codeCols.changed}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {parts.codes.map((c) => (
-                  <TableRow key={c.code}>
-                    <TableCell>
-                      <CodeLink code={c.code} />
-                    </TableCell>
-                    <TableCell>
-                      <StateTag vocab="code" value={c.state} />
-                    </TableCell>
-                    <TableCell className="text-ink-2">
-                      <DateText value={c.issuedAt} withTime />
-                    </TableCell>
-                    <TableCell className="text-ink-2">
-                      <DateText value={c.changedAt} withTime />
-                    </TableCell>
+            <ListOrTable>
+              <RowList
+                until="xl"
+                items={parts.codes.map((c) => ({
+                  key: c.code,
+                  href: c.code === record.code ? null : `/addresses/${c.code}`,
+                  primary: <span className="font-mono text-[13px] tracking-[0.02em]">{c.code}</span>,
+                  secondary: (
+                    <>
+                      {r.codeCols.issued} <DateText value={c.issuedAt} />
+                    </>
+                  ),
+                  aside: <StateTag vocab="code" value={c.state} />,
+                }))}
+              />
+              <Table wrapperClassName={SWITCH.xl.table}>
+                <TableHeader>
+                  <TableRow className="hover:bg-transparent">
+                    <TableHead>{r.codeCols.code}</TableHead>
+                    <TableHead>{r.codeCols.state}</TableHead>
+                    <TableHead className="text-right">{r.codeCols.issued}</TableHead>
+                    <TableHead className="text-right">{r.codeCols.changed}</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {parts.codes.map((c) => (
+                    <TableRow key={c.code}>
+                      <TableCell>
+                        <CodeLink code={c.code} />
+                      </TableCell>
+                      <TableCell>
+                        <StateTag vocab="code" value={c.state} />
+                      </TableCell>
+                      <TableCell className="text-right text-ink-2">
+                        <DateText value={c.issuedAt} withTime />
+                      </TableCell>
+                      <TableCell className="text-right text-ink-2">
+                        <DateText value={c.changedAt} withTime />
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </ListOrTable>
           </TabsContent>
 
           <TabsContent value="evidence">
@@ -235,36 +272,55 @@ export default async function RecordPage({ params }: { params: Promise<{ code: s
             ) : (
               <>
                 <p className="panel-note">{r.evidenceNote}</p>
-                <Table wrapperClassName="mt-2">
-                  <TableHeader>
-                    <TableRow className="hover:bg-transparent">
-                      <TableHead>{r.evidenceCols.kind}</TableHead>
-                      <TableHead>{t.requests.cols.number}</TableHead>
-                      <TableHead className="text-right">{r.evidenceCols.size}</TableHead>
-                      <TableHead>{r.evidenceCols.classification}</TableHead>
-                      <TableHead>{r.evidenceCols.retention}</TableHead>
-                      <TableHead>{r.evidenceCols.hash}</TableHead>
-                      <TableHead>{r.evidenceCols.captured}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {parts.evidence.map((o) => (
-                      <TableRow key={o.id}>
-                        <TableCell className="whitespace-nowrap">{vocab(t, "evidence", o.kind)}</TableCell>
-                        <TableCell className="whitespace-nowrap font-mono text-[13px] text-ink-2">{o.owner}</TableCell>
-                        <TableCell className="whitespace-nowrap text-right text-ink-2">{formatBytes(locale, o.size)}</TableCell>
-                        <TableCell className="whitespace-nowrap text-ink-2">{vocab(t, "classification", o.classification)}</TableCell>
-                        <TableCell className="whitespace-nowrap text-ink-2">{vocab(t, "retention", o.retention)}</TableCell>
-                        <TableCell className="font-mono text-[12px] text-ink-3" title={o.sha256}>
-                          {o.sha256.slice(0, 12)}…
-                        </TableCell>
-                        <TableCell className="text-ink-2">
+                <ListOrTable className="mt-2">
+                  <RowList
+                    until="2xl"
+                    items={parts.evidence.map((o) => ({
+                      key: String(o.id),
+                      href: null,
+                      primary: vocab(t, "evidence", o.kind),
+                      secondary: `${o.owner} · ${formatBytes(locale, o.size)} · ${vocab(t, "classification", o.classification)}`,
+                      tertiary: (
+                        <>
                           <DateText value={o.capturedAt} withTime />
-                        </TableCell>
+                          <span className="font-mono"> · {o.sha256.slice(0, 12)}…</span>
+                        </>
+                      ),
+                    }))}
+                  />
+                  <Table wrapperClassName={SWITCH["2xl"].table}>
+                    <TableHeader>
+                      <TableRow className="hover:bg-transparent">
+                        <TableHead>{r.evidenceCols.kind}</TableHead>
+                        <TableHead className="text-right">{r.evidenceCols.size}</TableHead>
+                        <TableHead>{r.evidenceCols.classification}</TableHead>
+                        <TableHead>{r.evidenceCols.hash}</TableHead>
+                        <TableHead className="text-right">{r.evidenceCols.captured}</TableHead>
                       </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
+                    </TableHeader>
+                    <TableBody>
+                      {parts.evidence.map((o) => (
+                        <TableRow key={o.id}>
+                          <TableCell>
+                            {vocab(t, "evidence", o.kind)}
+                            <span className="block font-mono text-caption text-ink-3">{o.owner}</span>
+                          </TableCell>
+                          <TableCell className="whitespace-nowrap text-right text-ink-2">{formatBytes(locale, o.size)}</TableCell>
+                          <TableCell className="text-ink-2">
+                            {vocab(t, "classification", o.classification)}
+                            <span className="block text-caption text-ink-3">{vocab(t, "retention", o.retention)}</span>
+                          </TableCell>
+                          <TableCell className="font-mono text-[12px] text-ink-3" title={o.sha256}>
+                            {o.sha256.slice(0, 12)}…
+                          </TableCell>
+                          <TableCell className="text-right text-ink-2">
+                            <DateText value={o.capturedAt} withTime />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </ListOrTable>
               </>
             )}
           </TabsContent>
@@ -273,36 +329,51 @@ export default async function RecordPage({ params }: { params: Promise<{ code: s
             {parts.releases.length === 0 ? (
               <Empty>{r.noReleases}</Empty>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead>{r.releaseCols.release}</TableHead>
-                    <TableHead>{r.releaseCols.type}</TableHead>
-                    <TableHead>{r.releaseCols.state}</TableHead>
-                    <TableHead>{r.versionCols.version}</TableHead>
-                    <TableHead>{r.releaseCols.item}</TableHead>
-                    <TableHead>{r.releaseCols.when}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {parts.releases.map((x) => (
-                    <TableRow key={`${x.releaseNo}-${x.version}`}>
-                      <TableCell>
-                        <RefLink href={`/releases/${x.releaseNo}`}>{x.releaseNo}</RefLink>
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap text-ink-2">{vocab(t, "projection", x.type)}</TableCell>
-                      <TableCell>
-                        <StateTag vocab="release" value={x.state} />
-                      </TableCell>
-                      <TableCell className="text-ink-2">{x.version}</TableCell>
-                      <TableCell className="text-ink-2">{t.releases.detail.projection[x.projection as keyof Dict["releases"]["detail"]["projection"]] ?? x.projection}</TableCell>
-                      <TableCell className="text-ink-2">
-                        <DateText value={x.publishedAt} withTime />
-                      </TableCell>
+              <ListOrTable>
+                <RowList
+                  until="xl"
+                  items={parts.releases.map((x) => ({
+                    key: `${x.releaseNo}-${x.version}`,
+                    href: `/releases/${x.releaseNo}`,
+                    primary: <span className="font-mono text-[13px]">{x.releaseNo}</span>,
+                    secondary: `${vocab(t, "projection", x.type)} · ${r.versionCols.version} ${x.version}`,
+                    tertiary: <DateText value={x.publishedAt} withTime />,
+                    aside: <StateTag vocab="release" value={x.state} />,
+                  }))}
+                />
+                <Table wrapperClassName={SWITCH.xl.table}>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>{r.releaseCols.release}</TableHead>
+                      <TableHead>{r.releaseCols.state}</TableHead>
+                      <TableHead>{r.versionCols.version}</TableHead>
+                      <TableHead className="text-right">{r.releaseCols.when}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {parts.releases.map((x) => (
+                      <TableRow key={`${x.releaseNo}-${x.version}`}>
+                        <TableCell>
+                          <RefLink href={`/releases/${x.releaseNo}`}>{x.releaseNo}</RefLink>
+                          <span className="block text-caption text-ink-3">{vocab(t, "projection", x.type)}</span>
+                        </TableCell>
+                        <TableCell>
+                          <StateTag vocab="release" value={x.state} />
+                        </TableCell>
+                        <TableCell className="text-ink-2">
+                          {x.version}
+                          <span className="block text-caption text-ink-3">
+                            {r.releaseCols.item}: {t.releases.detail.projection[x.projection as keyof Dict["releases"]["detail"]["projection"]] ?? x.projection}
+                          </span>
+                        </TableCell>
+                        <TableCell className="text-right text-ink-2">
+                          <DateText value={x.publishedAt} withTime />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ListOrTable>
             )}
           </TabsContent>
 
@@ -310,32 +381,46 @@ export default async function RecordPage({ params }: { params: Promise<{ code: s
             {parts.cases.length === 0 ? (
               <Empty>{r.noCases}</Empty>
             ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow className="hover:bg-transparent">
-                    <TableHead>{r.caseCols.case}</TableHead>
-                    <TableHead>{r.caseCols.kind}</TableHead>
-                    <TableHead>{r.caseCols.type}</TableHead>
-                    <TableHead>{r.caseCols.state}</TableHead>
-                    <TableHead>{r.caseCols.opened}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {parts.cases.map((c) => (
-                    <TableRow key={c.caseNo}>
-                      <TableCell className="font-mono text-[13px]">{c.caseNo}</TableCell>
-                      <TableCell className="text-ink-2">{c.kind === "correction" ? r.correction : r.dispute}</TableCell>
-                      <TableCell className="text-ink-2">{vocab(t, c.kind === "correction" ? "correction" : "dispute", c.type)}</TableCell>
-                      <TableCell>
-                        <StateTag vocab="case" value={c.state} />
-                      </TableCell>
-                      <TableCell className="text-ink-2">
-                        <DateText value={c.openedAt} withTime />
-                      </TableCell>
+              <ListOrTable>
+                <RowList
+                  until="xl"
+                  items={parts.cases.map((c) => ({
+                    key: c.caseNo,
+                    href: null,
+                    primary: <span className="font-mono text-[13px]">{c.caseNo}</span>,
+                    secondary: `${c.kind === "correction" ? r.correction : r.dispute} · ${vocab(t, c.kind === "correction" ? "correction" : "dispute", c.type)}`,
+                    tertiary: <DateText value={c.openedAt} withTime />,
+                    aside: <StateTag vocab="case" value={c.state} />,
+                  }))}
+                />
+                <Table wrapperClassName={SWITCH.xl.table}>
+                  <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead>{r.caseCols.case}</TableHead>
+                      <TableHead>{r.caseCols.type}</TableHead>
+                      <TableHead>{r.caseCols.state}</TableHead>
+                      <TableHead className="text-right">{r.caseCols.opened}</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+                  </TableHeader>
+                  <TableBody>
+                    {parts.cases.map((c) => (
+                      <TableRow key={c.caseNo}>
+                        <TableCell>
+                          <span className="block font-mono text-[13px]">{c.caseNo}</span>
+                          <span className="block text-caption text-ink-3">{c.kind === "correction" ? r.correction : r.dispute}</span>
+                        </TableCell>
+                        <TableCell className="text-ink-2">{vocab(t, c.kind === "correction" ? "correction" : "dispute", c.type)}</TableCell>
+                        <TableCell>
+                          <StateTag vocab="case" value={c.state} />
+                        </TableCell>
+                        <TableCell className="text-right text-ink-2">
+                          <DateText value={c.openedAt} withTime />
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </ListOrTable>
             )}
           </TabsContent>
         </Tabs>

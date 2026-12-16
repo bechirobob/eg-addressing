@@ -1,9 +1,12 @@
 "use client";
 
-// One tag for every lifecycle in the register, on the tones in ui/tone.tsx: outlined is done or
-// good, grey fill is moving along, red needs a person, grey text is finished without an outcome.
+// One status mark for every lifecycle in the register: an icon and the state's name, with no box
+// around it. The icon carries the tone from ui/tone.tsx: a dashed ring has not started, a ring with
+// a dot is moving along, a tick is done, red with an exclamation needs a person, a dash or a cross
+// is finished without an outcome. The name is always written, so colour is never the only signal.
 
-import { Tag, type Tone } from "@/components/ui/tone";
+import { CircleAlert, CircleCheck, CircleDashed, CircleDot, CircleMinus, CircleX, type LucideIcon } from "lucide-react";
+import type { Tone } from "@/components/ui/tone";
 import { useI18n } from "@/i18n/client";
 import type { Dict } from "@/i18n/en";
 
@@ -42,11 +45,26 @@ export function stateLabel(t: Dict, vocab: Vocab, value: string): string {
   return (table as Record<string, string>)[value] ?? value;
 }
 
-export function StateTag({ vocab, value, className }: { vocab: Vocab; value: string; className?: string }) {
+const GLYPH: Record<Tone, { icon: LucideIcon; iconColour: string; text: string }> = {
+  good: { icon: CircleCheck, iconColour: "text-green", text: "text-ink-2" },
+  info: { icon: CircleDot, iconColour: "text-ink-2", text: "text-ink-2" },
+  alert: { icon: CircleAlert, iconColour: "text-route", text: "font-medium text-route-ink" },
+  neutral: { icon: CircleMinus, iconColour: "text-ink-3", text: "text-ink-3" },
+};
+
+// States that are waiting for their first step, and states that end in a refusal.
+const NOT_STARTED = new Set(["submitted", "assigned", "draft", "candidate"]);
+const REFUSED = new Set(["rejected", "evidence-rejected", "revoked"]);
+
+export function StateTag({ vocab, value, className = "" }: { vocab: Vocab; value: string; className?: string }) {
   const { t } = useI18n();
+  const tone = TONES[vocab][value] ?? "neutral";
+  const look = GLYPH[tone];
+  const Icon = NOT_STARTED.has(value) ? CircleDashed : REFUSED.has(value) ? CircleX : look.icon;
   return (
-    <Tag tone={TONES[vocab][value] ?? "neutral"} className={className}>
-      {stateLabel(t, vocab, value)}
-    </Tag>
+    <span className={`inline-flex items-start gap-1.5 text-body-sm leading-5 ${look.text} ${className}`}>
+      <Icon className={`mt-[3px] size-3.5 shrink-0 ${NOT_STARTED.has(value) ? "text-ink-3" : look.iconColour}`} strokeWidth={2.25} aria-hidden="true" />
+      <span>{stateLabel(t, vocab, value)}</span>
+    </span>
   );
 }

@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Styles for the sidebar folded to its icon rail. The state lives on <html> (see lib/rail.ts). */
+@custom-variant rail-folded (&:where([data-rail="folded"] *));
+
 /*
   Design tokens, in the EG Census design language: a white sheet, black ink, hairline
   borders, one system sans stack and small corners. Green is the single accent and means

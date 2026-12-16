@@ -16,6 +16,7 @@ export const TOUR_STEPS = [
   { id: "intro", section: "shell", page: "/", target: null },
   // The sidebar shows from laptop width up and the tab bar below it, so each width gets one of these.
   { id: "nav", section: "shell", page: "/", target: "nav" },
+  { id: "rail", section: "shell", page: "/", target: "rail" },
   { id: "tabs", section: "shell", page: "/", target: "tabs" },
   { id: "search", section: "shell", page: "/", target: "search" },
 

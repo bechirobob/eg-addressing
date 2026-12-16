@@ -6,6 +6,19 @@ import { likeEscape, TODAY, Where } from "./sql";
 export const INTAKE_STATES = ["submitted", "under-review", "needs-field-check", "duplicate-review", "promoted-to-canonical", "rejected", "closed"] as const;
 export const SOURCES = ["citizen-submitted", "unverified-field", "imported-provisional", "registry-authority"] as const;
 export const CASE_STATES = ["submitted", "under-review", "needs-evidence", "approved", "rejected", "resolved", "closed"] as const;
+/** Sources that open correction cases. Disputes record no source. */
+export const CORRECTION_SOURCES = ["citizen-submitted", "verified-field", "registry-authority", "gis-data-authority"] as const;
+
+export interface SourceCount {
+  source: string;
+  n: number;
+}
+
+/** Rows per source under a filter, for the key above a table. */
+async function sourceCounts(sql: string, params: unknown[]): Promise<SourceCount[]> {
+  const rows = await query(sql, params);
+  return rows.map((r) => ({ source: r.source as string, n: Number(r.n) }));
+}
 
 const iso = (v: unknown) => (v ? new Date(v as string).toISOString() : null);
 
@@ -19,13 +32,26 @@ export interface RequestRow {
   closedAt: string | null;
 }
 
-export async function listRequests(f: { q: string | null; state: string | null; source: string | null; district: string | null; open: boolean }, page: number, size: number) {
+type RequestFilters = { q: string | null; state: string | null; source: string | null; district: string | null; open: boolean };
+
+function requestWhere(f: RequestFilters, withSource = true) {
   const w = new Where();
   if (f.q) w.add((p) => `i.case_no like ${p}`, `%${likeEscape(f.q.toUpperCase())}%`);
   if (f.state) w.add((p) => `i.intake_state = ${p}`, f.state);
-  if (f.source) w.add((p) => `i.source_class = ${p}`, f.source);
+  if (withSource && f.source) w.add((p) => `i.source_class = ${p}`, f.source);
   if (f.district) w.add((p) => `i.district_code = ${p}`, f.district);
   if (f.open) w.raw("i.closed_at is null");
+  return w;
+}
+
+/** Requests per source under every filter except the source itself. */
+export function requestSourceCounts(f: RequestFilters) {
+  const w = requestWhere(f, false);
+  return sourceCounts(`select i.source_class as source, count(*) as n from intake_case i where ${w} group by 1`, w.params);
+}
+
+export async function listRequests(f: RequestFilters, page: number, size: number) {
+  const w = requestWhere(f);
   const from = `from intake_case i join district d on d.code = i.district_code left join staff s on s.id = i.handler_id where ${w}`;
   const n = w.params.length;
   const result = await paged({
@@ -329,15 +355,29 @@ export function openCaseCount(kind: "correction" | "dispute") {
   return countRows(`from ${kind === "correction" ? "correction_case" : "dispute_case"} c where c.closed_at is null`, []);
 }
 
-export async function listCases(kind: "correction" | "dispute", f: { state: string | null; open: boolean | null; q: string | null }, page: number, size: number) {
-  const table = kind === "correction" ? "correction_case" : "dispute_case";
-  const typeCol = kind === "correction" ? "correction_type" : "dispute_type";
-  const sourceCol = kind === "correction" ? "c.source_class" : "null";
+type CaseFilters = { state: string | null; open: boolean | null; q: string | null; source: string | null };
+
+function caseWhere(kind: "correction" | "dispute", f: CaseFilters, withSource = true) {
   const w = new Where();
   if (f.state) w.add((p) => `c.case_state = ${p}`, f.state);
   if (f.open === true) w.raw("c.closed_at is null");
   if (f.open === false) w.raw("c.closed_at is not null");
   if (f.q) w.add((p) => `(c.case_no like ${p} or exists (select 1 from public_code_alias x where x.record_id = c.record_id and x.code like ${p}))`, `%${likeEscape(f.q.toUpperCase())}%`);
+  if (withSource && kind === "correction" && f.source) w.add((p) => `c.source_class = ${p}`, f.source);
+  return w;
+}
+
+/** Correction cases per source under every filter except the source itself. */
+export function correctionSourceCounts(f: CaseFilters) {
+  const w = caseWhere("correction", f, false);
+  return sourceCounts(`select c.source_class as source, count(*) as n from correction_case c where ${w} group by 1`, w.params);
+}
+
+export async function listCases(kind: "correction" | "dispute", f: CaseFilters, page: number, size: number) {
+  const table = kind === "correction" ? "correction_case" : "dispute_case";
+  const typeCol = kind === "correction" ? "correction_type" : "dispute_type";
+  const sourceCol = kind === "correction" ? "c.source_class" : "null";
+  const w = caseWhere(kind, f);
   const from = `from ${table} c left join staff s on s.id = c.handler_id where ${w}`;
   const n = w.params.length;
   const result = await paged({

@@ -84,7 +84,7 @@ export function Departures() {
   const lit = (code: string, field: Field) => held.has(`${code}:${field}`);
 
   return (
-    <section data-tour="provinces" aria-labelledby="departures-title" className="min-w-0 rounded-[var(--radius-md)] border border-line bg-paper p-5 sm:p-6">
+    <section data-tour="provinces" aria-labelledby="departures-title" className="@container min-w-0 rounded-[var(--radius-md)] border border-line bg-paper p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="departures-title" className="panel-title">
           {d.title}
@@ -94,14 +94,14 @@ export function Departures() {
       <p className="mt-1 max-w-[62ch] text-body-sm text-ink-2">{d.note}</p>
 
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full min-w-[320px] border-collapse text-left">
+        <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b border-line text-caption font-medium text-ink-3">
               <th scope="col" className="py-2 pr-3">{d.province}</th>
-              <th scope="col" className="hidden py-2 pr-3 text-right sm:table-cell">{d.registered}</th>
-              <th scope="col" className="hidden py-2 pr-3 md:table-cell">{d.coverage}</th>
-              <th scope="col" className="hidden py-2 pr-3 text-right xl:table-cell">{d.pace}</th>
-              <th scope="col" className="hidden py-2 pr-3 text-right lg:table-cell">{d.trend}</th>
+              <th scope="col" className="hidden py-2 pr-3 text-right @md:table-cell">{d.registered}</th>
+              <th scope="col" className="hidden py-2 pr-3 @xl:table-cell">{d.coverage}</th>
+              <th scope="col" className="hidden py-2 pr-3 text-right @3xl:table-cell">{d.pace}</th>
+              <th scope="col" className="hidden py-2 pr-3 text-right @2xl:table-cell">{d.trend}</th>
               <th scope="col" className="py-2 pr-3 text-right">{d.arrives}</th>
               <th scope="col" className="py-2">{d.status}</th>
             </tr>
@@ -118,16 +118,16 @@ export function Departures() {
                 >
                   <th scope="row" className="py-2.5 pr-3 font-normal">
                     <Link href={`/places?province=${r.code}`} className="group flex items-baseline gap-2 rounded-[var(--radius-xs)]">
-                      <span className="hidden font-mono text-caption text-ink-3 sm:inline">{r.code}</span>
+                      <span className="hidden font-mono text-caption text-ink-3 @md:inline">{r.code}</span>
                       <span className="font-semibold text-ink underline-offset-4 group-hover:underline">{r.name}</span>
                     </Link>
                   </th>
-                  <td className="hidden py-2.5 pr-3 text-right tabular-nums text-ink sm:table-cell">
+                  <td className="hidden py-2.5 pr-3 text-right tabular-nums text-ink @md:table-cell">
                     <Held on={lit(r.code, "addresses")}>
                       <FlipText text={r.values.addresses} />
                     </Held>
                   </td>
-                  <td className="hidden py-2.5 pr-3 md:table-cell">
+                  <td className="hidden py-2.5 pr-3 @xl:table-cell">
                     <span className="flex items-center gap-2.5">
                       <span className="relative h-1.5 w-20 shrink-0 overflow-hidden rounded-[1px] bg-line" aria-hidden="true">
                         <motion.span
@@ -142,10 +142,10 @@ export function Departures() {
                       </Held>
                     </span>
                   </td>
-                  <td className="hidden py-2.5 pr-3 text-right tabular-nums text-ink-2 xl:table-cell">
+                  <td className="hidden py-2.5 pr-3 text-right tabular-nums text-ink-2 @3xl:table-cell">
                     <Held on={lit(r.code, "pace")}>{r.values.pace}</Held>
                   </td>
-                  <td className="hidden py-2.5 pr-3 text-right tabular-nums lg:table-cell">
+                  <td className="hidden py-2.5 pr-3 text-right tabular-nums @2xl:table-cell">
                     <Held on={lit(r.code, "trend")}>
                       <span className={r.values.trend === "–" ? "text-ink-3" : "text-ink-2"}>{r.values.trend}</span>
                     </Held>
