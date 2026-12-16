@@ -73,7 +73,7 @@ export function MapExplorer({ areas, initialView }: { areas: [string, number][];
   const onView = (v: MapView) => {
     window.clearTimeout(urlTimer.current);
     urlTimer.current = window.setTimeout(() => {
-      window.history.replaceState(window.history.state, "", `/map?at=${v.lat.toFixed(5)},${v.lng.toFixed(5)},${v.zoom}`);
+      window.history.replaceState(window.history.state, "", withBase(`/map?at=${v.lat.toFixed(5)},${v.lng.toFixed(5)},${v.zoom}`));
     }, 400);
   };
 
